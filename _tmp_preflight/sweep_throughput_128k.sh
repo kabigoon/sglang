@@ -117,6 +117,23 @@ CONFIG_SPECS=(
   "C1_dp8_no_deepep|8|4096|4096|0.88|1 2 4 6 8|1|HCCL_BUFFSIZE=256 HCCL_OP_EXPANSION_MODE=${BASE_HCCL_EXPANSION}|--swa-prefix-tails 16 --moe-a2a-backend none --max-total-tokens 520000|对比关DeepEP(TP16 allreduce)：省HCCL大窗口与maxBs上限，KV可扩到520K/rank"
 
   "C2_dp8_tpot_guard|8|4096|4096|0.88|1 2 4 6 8|1|HCCL_BUFFSIZE=640 SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=64 HCCL_OP_EXPANSION_MODE=${BASE_HCCL_EXPANSION}|--swa-prefix-tails 16 --moe-a2a-backend deepep --deepep-mode auto --load-balance-method total_tokens --prefill-decode-interval 2 --prefill-decode-interval-min-bs 1 --max-total-tokens 400000|高并发TPOT防饿死：token均衡路由 + 每chunk插2轮DSpark decode防ITL尖峰"
+
+  # ===== Round 2 (基于 Round 1 实测修正): 全开 AIV(HDK 26.1.1) + 恢复关overlap/maxBs=32保24.8ms TPOT + 专砍1.55s/chunk常数 =====
+  "R2_dp4_aiv_ms_int8|4|4096|4096|0.88|1 2 4 6 8|0|HCCL_BUFFSIZE=640 SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=32 HCCL_OP_EXPANSION_MODE=AIV SGLANG_NPU_USE_MULTI_STREAM=1 DEEP_NORMAL_MODE_USE_INT8_QUANT=1|--swa-prefix-tails 16 --moe-a2a-backend deepep --deepep-mode auto --max-total-tokens 480000|R2核心DeepEP：关overlap+maxBs=32保24.8ms TPOT，叠AIV+多流+INT8 prefill dispatch砍TTFT"
+
+  "R2_dp4_chunk8k_aiv_int8|4|8192|8192|0.88|1 2 4 6 8|0|HCCL_BUFFSIZE=640 SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=32 HCCL_OP_EXPANSION_MODE=AIV SGLANG_NPU_USE_MULTI_STREAM=1 DEEP_NORMAL_MODE_USE_INT8_QUANT=1 DEEPEP_NORMAL_LONG_SEQ_PER_ROUND_TOKENS=1024|--swa-prefix-tails 16 --moe-a2a-backend deepep --deepep-mode auto --max-total-tokens 400000|R2大chunk：8192/rank(16步减半到8步)砍固定chunk开销 + per_round=1024防945MB报错"
+
+  "R2_dp4_ascend_ops|4|4096|4096|0.88|1 2 4 6 8|0|HCCL_BUFFSIZE=640 SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=32 HCCL_OP_EXPANSION_MODE=AIV SGLANG_NPU_USE_MULTI_STREAM=1|--swa-prefix-tails 16 --moe-a2a-backend ascend_ops --max-total-tokens 480000|R2原生EP：ascend_ops(AllToAllV+MC2)替代DeepEP，测pre/dec延迟与并发扩展"
+
+  "R2_dp4_none|4|4096|4096|0.88|1 2 4 6 8|0|HCCL_BUFFSIZE=256 HCCL_OP_EXPANSION_MODE=AIV SGLANG_NPU_USE_MULTI_STREAM=1|--swa-prefix-tails 16 --moe-a2a-backend none --max-total-tokens 520000|R2关EP对照：TP16 allreduce + AIV + 多流 + 520K大KV池"
+
+  "R2_cp4_none|4|4096|4096|0.88|1 2 4 6 8|0|HCCL_BUFFSIZE=256 HCCL_OP_EXPANSION_MODE=AIV SGLANG_NPU_USE_MULTI_STREAM=1|--swa-prefix-tails 16 --moe-a2a-backend none --enable-prefill-cp --cp-strategy zigzag --max-total-tokens 480000|R2头号TTFT大杀器：zigzag CP(attn_cp=4)+none绕开deep_ep.cpp:869，4 die序列并行砍每chunk常数(胜出需过GSM8K)"
+
+  "R2_cp4_ascend_ops|4|4096|4096|0.88|1 2 4 6 8|0|HCCL_BUFFSIZE=640 SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=32 HCCL_OP_EXPANSION_MODE=AIV SGLANG_NPU_USE_MULTI_STREAM=1|--swa-prefix-tails 16 --moe-a2a-backend ascend_ops --enable-prefill-cp --cp-strategy zigzag --max-total-tokens 480000|R2最强组合候选：zigzag CP(attn_cp=4)压TTFT + ascend_ops EP16保高并发TPOT(胜出需过GSM8K)"
+
+  "R2_cp8_none|2|8192|8192|0.88|1 2 4 6 8 12|0|HCCL_BUFFSIZE=256 HCCL_OP_EXPANSION_MODE=AIV SGLANG_NPU_USE_MULTI_STREAM=1|--swa-prefix-tails 16 --moe-a2a-backend none --enable-prefill-cp --cp-strategy zigzag --max-total-tokens 560000|R2极限TTFT：DP=2 + zigzag CP(attn_cp=8) + 8192/rank(1024/die) + 560K大池(胜出需过GSM8K)"
+
+  "R2_dp8_deepep_fix|8|4096|4096|0.88|1 2 4 6|0|HCCL_BUFFSIZE=640 SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=32 HCCL_OP_EXPANSION_MODE=AIV SGLANG_NPU_USE_MULTI_STREAM=1 DEEP_NORMAL_MODE_USE_INT8_QUANT=1 DEEPEP_NORMAL_LONG_SEQ_PER_ROUND_TOKENS=1024|--swa-prefix-tails 16 --moe-a2a-backend deepep --deepep-mode auto --max-total-tokens 400000|R2修复B1：per_round=1024+INT8修复DP=8的945MB报错，测8组DP吞吐"
 )
 
 # ---------------- 工具函数 ----------------
