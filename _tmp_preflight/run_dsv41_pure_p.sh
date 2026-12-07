@@ -51,6 +51,12 @@ if [ "$ATTN_TP" -gt 8 ] && [[ " $EXTRA_ARGS " != *" --enable-prefill-cp "* ]]; t
   exit 2
 fi
 
+# DeepSeek-V4.1 W4A8 moe_intermediate_size=2304：MOE_BACKEND=none(TP16) 下 w2 K=2304/16=144，违反 GMM_tiling K%64==0 (EZ0026)
+if [ "$VARIANT" = "w4a8" ] && [ "$MOE_BACKEND" = "none" ] && [ "$TP_SIZE" -eq 16 ]; then
+  echo "[ERROR] DeepSeek-V4.1 W4A8 在 TP=16 下 MOE_BACKEND=none 会使 w2 K=2304/16=144 (不满足 GMM K%64==0, EZ0026)，请改用 ascend_ops 或 deepep。"
+  exit 2
+fi
+
 echo "==================== 纯P 启动配置 ===================="
 echo "  MODEL_PATH       : $MODEL_PATH"
 echo "  PORT             : $PORT"

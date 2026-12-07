@@ -90,10 +90,11 @@ ALL_CLIENT_OUT="$OUT/all_client_outputs.txt"
 # 1:NAME | 2:DP_SIZE | 3:CHUNK_PER_RANK | 4:MAX_PREFILL_TOKENS | 5:MEM_FRACTION
 # 6:MAX_TOTAL_TOKENS | 7:MOE_BACKEND | 8:EXTRA_ENV | 9:EXTRA_ARGS | 10:HYPOTHESIS
 CONFIG_SPECS=(
-  # ===== 维度一：DP=2 (attn_tp=8, 非CP最大合法并行度) × MoE 后端 / AllGather / Overlap =====
+  # ===== 维度一：DP=2 (attn_tp=8, 非CP最大合法并行度) × Chunk / AllGather / Overlap =====
+  # 注：DSV4.1 W4A8 moe_intermediate=2304，MOE_BACKEND=none(TP16) 下 K=2304/16=144 不能被64整除(EZ0026)，故全用EP后端。
   "P01_dp2_tp8_ascend_16k|2|16384|32768|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|非CP最低TTFT锚点：DP=2(attn_tp=8) + ascend_ops(alltoallv) + 16K单步"
 
-  "P02_dp2_tp8_none_16k|2|16384|32768|0.88|200000|none|HCCL_BUFFSIZE=256|--disable-overlap-schedule|DP=2(attn_tp=8) + none(TP16 allreduce) + 16K单步（对照EP vs TP16）"
+  "P02_dp2_tp8_ascend_8k|2|8192|16384|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|DP=2(attn_tp=8) + ascend_ops + 8192/rank(2步对照P01单步，验证chunk与显存/流水权衡)"
 
   "P03_dp2_tp8_ascend_ag_16k|2|16384|32768|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640 ASCEND_OPS_PREFILL=allgather|--disable-overlap-schedule|DP=2(attn_tp=8) + ascend_ops(prefill=allgather) + 16K单步（大token数AllGather对照AllToAllV）"
 
