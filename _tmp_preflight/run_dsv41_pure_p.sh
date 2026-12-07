@@ -36,6 +36,7 @@ MAX_TOTAL_TOKENS=${MAX_TOTAL_TOKENS:-200000}              # 纯P 16K/1 不需要
 RADIX_OFF=${RADIX_OFF:-1}                                 # 纯P 0% 默认关闭 radix cache
 GRAPH_MAX_SEQ=${GRAPH_MAX_SEQ:-32768}                     # 16K/1 场景 32K 足够
 MOE_BACKEND=${MOE_BACKEND:-ascend_ops}                    # ascend_ops | none | deepep
+ASCEND_OPS_PREFILL=${ASCEND_OPS_PREFILL:-}                # ascend_ops 可选: alltoallv(默认) | allgather
 DEEPEP_MODE=${DEEPEP_MODE:-normal}                        # 纯P 下 deepep 用 normal 即可，无需 LL 窗口
 EXTRA_ENV=${EXTRA_ENV:-}
 EXTRA_ARGS=${EXTRA_ARGS:-}
@@ -43,11 +44,18 @@ EXTRA_ARGS=${EXTRA_ARGS:-}
 REPO_DIR=$(cd "$(dirname "$0")/.." && pwd)
 ATTN_TP=$((TP_SIZE / DP_SIZE))
 
+# DeepSeek-V4.1 o_groups=8：非 Prefill CP 下 n_local_groups = 8 // attn_tp_size，attn_tp>8 会触发 view([T, 0, -1]) 崩溃
+if [ "$ATTN_TP" -gt 8 ] && [[ " $EXTRA_ARGS " != *" --enable-prefill-cp "* ]]; then
+  echo "[ERROR] DeepSeek-V4.1 o_groups=8 要求非 CP 模式下 attn_tp<=8 (16 die 下需 DP_SIZE>=2)，当前 TP=${TP_SIZE} DP=${DP_SIZE} -> attn_tp=${ATTN_TP}。"
+  echo "        若要用全 16 die 算单条请求，请开启 --enable-prefill-cp --cp-strategy zigzag。"
+  exit 2
+fi
+
 echo "==================== 纯P 启动配置 ===================="
 echo "  MODEL_PATH       : $MODEL_PATH"
 echo "  PORT             : $PORT"
 echo "  TP / DP          : $TP_SIZE / $DP_SIZE  (每组 attn_tp=$ATTN_TP)"
-echo "  MOE_BACKEND      : $MOE_BACKEND (deepep_mode=$DEEPEP_MODE)"
+echo "  MOE_BACKEND      : $MOE_BACKEND (ascend_prefill=${ASCEND_OPS_PREFILL:-default}, deepep_mode=$DEEPEP_MODE)"
 echo "  CHUNKED_PREFILL  : $CHUNKED_PREFILL (全局) / $([ "$CHUNKED_PREFILL" = "-1" ] && echo "关闭" || echo "$((CHUNKED_PREFILL / DP_SIZE)) 每rank")"
 echo "  MAX_PREFILL_TOK  : $MAX_PREFILL_TOKENS (每rank)"
 echo "  MEM_FRACTION     : $MEM_FRACTION | MAX_TOTAL_TOKENS=$MAX_TOTAL_TOKENS"
@@ -123,7 +131,9 @@ if [ "$DP_SIZE" -gt 1 ]; then
 fi
 
 MOE_ARGS=(--moe-a2a-backend "$MOE_BACKEND")
-if [ "$MOE_BACKEND" = "deepep" ]; then
+if [ "$MOE_BACKEND" = "ascend_ops" ] && [ -n "$ASCEND_OPS_PREFILL" ]; then
+  MOE_ARGS+=(--moe-ascend-ops-config "{\"prefill\":\"${ASCEND_OPS_PREFILL}\"}")
+elif [ "$MOE_BACKEND" = "deepep" ]; then
   MOE_ARGS+=(--deepep-mode "$DEEPEP_MODE")
 fi
 

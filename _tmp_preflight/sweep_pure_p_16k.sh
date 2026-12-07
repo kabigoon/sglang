@@ -85,26 +85,29 @@ CLIENT_DIR="$OUT/client_outputs"
 ALL_CLIENT_OUT="$OUT/all_client_outputs.txt"
 
 # ---------------- 第一批 10 组纯P摸底矩阵 ----------------
+# 注：DeepSeek-V4.1 config.o_groups=8，非 CP 下 n_local_groups=8//attn_tp_size，故非 CP 需 DP>=2 (attn_tp<=8)；
+#     DP=1 全 16 die 算单条请求必须走 Prefill CP Zigzag (P08: CP=16, attn_tp=1 -> n_local_groups=8)。
 # 1:NAME | 2:DP_SIZE | 3:CHUNK_PER_RANK | 4:MAX_PREFILL_TOKENS | 5:MEM_FRACTION
 # 6:MAX_TOTAL_TOKENS | 7:MOE_BACKEND | 8:EXTRA_ENV | 9:EXTRA_ARGS | 10:HYPOTHESIS
 CONFIG_SPECS=(
-  # ===== 维度一：DP=1/2/4 并行度 × MoE 后端（none vs ascend_ops vs deepep）=====
-  "P01_dp1_tp16_none_16k|1|16384|32768|0.88|200000|none|HCCL_BUFFSIZE=256|--disable-overlap-schedule|极限单条TTFT锚点：DP=1(attn_tp=16) + TP16 allreduce + 16K单步"
+  # ===== 维度一：DP=2 (attn_tp=8, 非CP最大合法并行度) × MoE 后端 / AllGather / Overlap =====
+  "P01_dp2_tp8_ascend_16k|2|16384|32768|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|非CP最低TTFT锚点：DP=2(attn_tp=8) + ascend_ops(alltoallv) + 16K单步"
 
-  "P02_dp1_tp16_ascend_16k|1|16384|32768|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|DP=1(attn_tp=16) + ascend_ops EP16 + 16K单步（对比none）"
+  "P02_dp2_tp8_none_16k|2|16384|32768|0.88|200000|none|HCCL_BUFFSIZE=256|--disable-overlap-schedule|DP=2(attn_tp=8) + none(TP16 allreduce) + 16K单步（对照EP vs TP16）"
 
-  "P03_dp2_tp8_ascend_16k|2|16384|32768|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|DP=2(attn_tp=8) + ascend_ops + 16K单步（2组并行与低TTFT甜点候选）"
+  "P03_dp2_tp8_ascend_ag_16k|2|16384|32768|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640 ASCEND_OPS_PREFILL=allgather|--disable-overlap-schedule|DP=2(attn_tp=8) + ascend_ops(prefill=allgather) + 16K单步（大token数AllGather对照AllToAllV）"
 
-  "P04_dp2_tp8_none_16k|2|16384|32768|0.88|200000|none|HCCL_BUFFSIZE=256|--disable-overlap-schedule|DP=2(attn_tp=8) + none(TP16) + 16K单步"
+  "P04_dp2_tp8_ascend_ovl_16k|2|16384|32768|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640||DP=2(attn_tp=8) + ascend_ops + 开overlap调度（无DSpark下验证多波流水重叠收益）"
 
-  "P05_dp4_tp4_ascend_16k|4|16384|16384|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|DP=4(attn_tp=4) + ascend_ops + 16K单步（4组高并发吞吐候选）"
+  # ===== 维度二：DP=4 (attn_tp=4, 4组高并发) × Chunk / DeepEP =====
+  "P05_dp4_tp4_ascend_16k|4|16384|16384|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|DP=4(attn_tp=4) + ascend_ops + 16K单步（4组高并发吞吐主力候选）"
 
   "P06_dp4_tp4_ascend_8k|4|8192|8192|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|DP=4 + ascend_ops + 8192/rank(2步对照1步，看是否更稳更快)"
 
   "P07_dp4_tp4_deepep_16k|4|16384|16384|0.88|200000|deepep|HCCL_BUFFSIZE=640 DEEPEP_NORMAL_LONG_SEQ_PER_ROUND_TOKENS=1024|--disable-overlap-schedule|DP=4 + deepep(normal模式，无LL开销) + 16K单步对照"
 
-  # ===== 维度二：Prefill CP Zigzag（关DSpark+关图后每die多出~19GB显存，专攻TTFT<2s！）=====
-  "P08_dp1_cp16_ascend_16k|1|16384|32768|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|极限CP：DP=1 + zigzag CP(16)，每die仅算1024 token，看能否砸破1~1.5s(胜出需过精度)"
+  # ===== 维度三：Prefill CP Zigzag（attn_tp=1 -> n_local_groups=8；关DSpark+关图后每die多~19GB显存，专攻TTFT<2s！）=====
+  "P08_dp1_cp16_ascend_16k|1|16384|32768|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|极限单条CP：DP=1 + zigzag CP(16)，全16die算1条16K(每die仅1024 tok，胜出需过精度)"
 
   "P09_dp2_cp8_ascend_16k|2|16384|32768|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|双DP+CP8：DP=2 + zigzag CP(8)，每die算2048 token(胜出需过精度)"
 
