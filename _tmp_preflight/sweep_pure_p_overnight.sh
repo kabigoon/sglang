@@ -154,8 +154,8 @@ log "========================================================================"
 log "DeepSeek-V4.1 W4A8 纯P 过夜双任务自动调优启动"
 log "  脚本版本   : $(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 log "  总输出目录 : $MASTER_OUT"
-log "  任务一     : 16K/1, 0%命中, TTFT <= 2000ms (11组) -> $OUT_16K"
-log "  任务二     : 64K/1, 0%命中, TTFT <= 8000ms (11组) -> $OUT_64K"
+log "  任务一     : 16K/1, 0%命中, TTFT <= 2000ms (10组) -> $OUT_16K"
+log "  任务二     : 64K/1, 0%命中, TTFT <= 8000ms (10组) -> $OUT_64K"
 log "========================================================================"
 
 if [ "$SKIP_16K" != "1" ]; then
@@ -165,7 +165,7 @@ if [ "$SKIP_16K" != "1" ]; then
   IN_LEN=16384 OUT_LEN=1 GRAPH_MAX_SEQ=32768 \
   CONC_LIST="1 2 3 4 6 8 12" C1_PROMPTS=5 WAVES=2 MAX_PROMPTS=32 \
   SLO_STAT=mean SLO_TTFT_MS=2000 MAX_HIT_PCT=5 \
-  C1_GATE_TTFT_MS=4000 EARLY_STOP_TTFT_MS=3500 \
+  C1_GATE_TTFT_MS=4000 EARLY_STOP_TTFT_MS=6000 \
   WARMUP_TIMEOUT=240 BENCH_TIMEOUT=480 \
   CONFIG_FILTER="$CONFIG_FILTER_16K" \
   DRY_RUN="$DRY_RUN" \
@@ -182,7 +182,7 @@ if [ "$SKIP_64K" != "1" ]; then
   IN_LEN=65536 OUT_LEN=1 GRAPH_MAX_SEQ=81920 \
   CONC_LIST="1 2 3 4 6 8" C1_PROMPTS=3 WAVES=2 MAX_PROMPTS=24 \
   SLO_STAT=mean SLO_TTFT_MS=8000 MAX_HIT_PCT=5 \
-  C1_GATE_TTFT_MS=14000 EARLY_STOP_TTFT_MS=12000 \
+  C1_GATE_TTFT_MS=16000 EARLY_STOP_TTFT_MS=20000 \
   WARMUP_TIMEOUT=360 BENCH_TIMEOUT=720 \
   CONFIG_FILTER="$CONFIG_FILTER_64K" \
   DRY_RUN="$DRY_RUN" \

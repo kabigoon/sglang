@@ -106,35 +106,33 @@ if [ "$MATRIX" = "r1" ]; then
     "P07_dp4_tp4_deepep_16k|4|16384|16384|0.88|200000|deepep|HCCL_BUFFSIZE=640 DEEPEP_NORMAL_LONG_SEQ_PER_ROUND_TOKENS=1024|--disable-overlap-schedule|DP=4 + deepep(normal) + 16K"
   )
 elif [ "$MATRIX" = "16k_overnight" ]; then
-  # 16K/1 (实际~16760 tok) 过夜11组全覆盖：CP16/CP8/CP4 × 真单步24K/干净2步9216/overlap/total_tokens + 非CP真单步/干净2步 + fused_op探索
+  # 16K/1 (实际~16760 tok) 过夜10组（全部为已验证合法的非CP配置；DSV4.1 A3 win/c2 CP尚未在上游实现）
   CONFIG_SPECS=(
-    "A01_dp1_cp16_24k|1|24576|24576|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|16K主攻#1：DP=1+CP16(每die~1047 tok)+24K真单步无尾chunk（砸破2s头号种子，胜出需过精度）"
-    "A02_dp2_cp8_24k|2|24576|24576|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|16K主攻#2：DP=2+CP8(每die~2095 tok)+24K真单步（2s内高并发吞吐头号种子，胜出需过精度）"
-    "A03_dp4_cp4_24k|4|24576|24576|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|16K主攻#3：DP=4+CP4(每die~4190 tok)+24K真单步（4组高并发吞吐候选，胜出需过精度）"
-    "A04_dp1_cp16_ovl_24k|1|24576|24576|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag|DP=1+CP16+24K+开overlap调度（测多波流水重叠吞吐收益）"
-    "A05_dp2_cp8_ovl_lb_24k|2|24576|24576|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --load-balance-method total_tokens|DP=2+CP8+24K+开overlap+total_tokens均衡（高并发防DP偏斜）"
-    "A06_dp2_cp8_9k|2|9216|9216|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|DP=2+CP8+9216/r干净2步(无377尾chunk，验证CP下2步并发吞吐)"
-    "A07_dp1_cp16_9k|1|9216|9216|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|DP=1+CP16+9216/r干净2步对照A01"
-    "A08_dp2_tp8_24k|2|24576|24576|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|非CP锚点：DP=2(attn_tp=8)+24K真单步（彻底消除R1 P01的377尾chunk与C=2 2.38s气泡）"
-    "A09_dp2_tp8_9k|2|9216|9216|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|非CP DP=2(attn_tp=8)+9216/r干净2步（消除R1 P02的377尾chunk）"
-    "A10_dp4_tp4_24k_lb|4|24576|24576|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule --load-balance-method total_tokens|非CP DP=4(attn_tp=4)+24K真单步+total_tokens均衡（高吞吐锚点）"
-    "A11_dp2_tp8_24k_fusedop|2|24576|24576|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640 ASCEND_OPS_PREFILL=fused_op|--disable-overlap-schedule|探索：DP=2+ascend_ops(prefill=fused_op MegaMoE，每die~2095<=4096)"
+    "A01_dp2_tp8_24k|2|24576|24576|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|16K锚点：DP=2(attn_tp=8)+24K真单步（彻底消除R1 P01的377尾chunk与C=2错峰气泡）"
+    "A02_dp2_tp8_24k_ovl|2|24576|24576|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640||DP=2+24K真单步+开overlap调度（无尾chunk下验证多波流水重叠）"
+    "A03_dp2_tp8_24k_lb|2|24576|24576|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule --load-balance-method total_tokens|DP=2+24K真单步+total_tokens均衡（高并发防DP偏斜）"
+    "A04_dp2_tp8_9k|2|9216|9216|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|DP=2+9216/r干净2步（消除R1 P02的377尾chunk，对照24K单步）"
+    "A05_dp2_tp8_24k_shmsync|2|24576|24576|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640 SGLANG_OPT_SCHEDULER_SHM_SYNC=1 SGLANG_ENABLE_OVERLAP_PLAN_STREAM=1|--disable-overlap-schedule|DP=2+24K+SHM同步+计划流重叠（压低调度开销）"
+    "A06_dp2_tp8_24k_hosthccl|2|24576|24576|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640 HCCL_OP_EXPANSION_MODE=HOST|--disable-overlap-schedule|DP=2+24K+HCCL HOST模式（对照AIV通信延迟）"
+    "A07_dp2_tp8_24k_fusedop|2|24576|24576|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640 ASCEND_OPS_PREFILL=fused_op|--disable-overlap-schedule|探索：DP=2+ascend_ops(prefill=fused_op MegaMoE，每die~2095<=4096)"
+    "A08_dp4_tp4_24k_lb|4|24576|24576|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule --load-balance-method total_tokens|DP=4(attn_tp=4)+24K真单步+total_tokens均衡（4组并发高吞吐主力）"
+    "A09_dp4_tp4_9k_lb|4|9216|9216|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule --load-balance-method total_tokens|DP=4+9216/r干净2步+total_tokens均衡（消除R1 P06尾chunk，冲高吞吐）"
+    "A10_dp8_tp2_24k_lb|8|24576|24576|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule --load-balance-method total_tokens|DP=8(attn_tp=2)+24K真单步+total_tokens均衡（8组极限吞吐对照）"
   )
 elif [ "$MATRIX" = "64k_overnight" ]; then
-  # 64K/1 (实际~66200 tok, GRAPH_MAX_SEQ=81920, TTFT < 8s) 过夜11组全覆盖：
+  # 64K/1 (实际~66200 tok, GRAPH_MAX_SEQ=81920, TTFT < 8s) 过夜10组（全部合法非CP配置）
   # 干净步数切分：73728(真1步) / 36864(真2步) / 24576(真3步) / 18432(真4步)，全部避免小尾chunk！
   CONFIG_SPECS=(
-    "B01_dp1_cp16_72k|1|73728|73728|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|64K主攻#1：DP=1+CP16(每die仅~4150 tok)+72K真1步（砸破8s头号种子，胜出需过精度）"
-    "B02_dp2_cp8_72k|2|73728|73728|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|64K主攻#2：DP=2+CP8(每die~8300 tok)+72K真1步（8s内高并发吞吐头号种子，胜出需过精度）"
-    "B03_dp2_cp8_36k|2|36864|36864|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|64K主攻#3：DP=2+CP8+36K干净2步（峰值激活减半，防64K显存紧张且利于并发）"
-    "B04_dp4_cp4_36k|4|36864|36864|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|64K高并发：DP=4+CP4(每die~8300 tok/步)+36K干净2步（若进8s则4组并发吞吐最高）"
-    "B05_dp4_cp4_24k|4|24576|24576|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|DP=4+CP4+24K干净3步（最稳显存+平滑多并发调度）"
-    "B06_dp2_cp8_ovl_lb_36k|2|36864|36864|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --load-balance-method total_tokens|DP=2+CP8+36K+开overlap+total_tokens均衡（多波流水重叠冲吞吐）"
-    "B07_dp1_cp16_36k|1|36864|36864|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|DP=1+CP16+36K干净2步（对照B01真1步，验证峰值激活与并发权衡）"
-    "B08_dp2_tp8_36k|2|36864|36864|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|非CP锚点#1：DP=2(attn_tp=8)+36K干净2步（非CP纯P 64K低延迟对照）"
-    "B09_dp2_tp8_24k|2|24576|24576|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|非CP锚点#2：DP=2(attn_tp=8)+24K干净3步（防36K激活OOM的稳健对照）"
-    "B10_dp4_tp4_24k_lb|4|24576|24576|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule --load-balance-method total_tokens|非CP DP=4(attn_tp=4)+24K干净3步+total_tokens均衡（4组高并发非CP对照）"
-    "B11_dp4_tp4_18k_lb|4|18432|18432|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule --load-balance-method total_tokens|非CP DP=4+18K干净4步+total_tokens均衡（最稳显存+高并发吞吐）"
+    "B01_dp2_tp8_72k|2|73728|73728|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|64K最低TTFT锚点：DP=2(attn_tp=8)+72K真1步（若显存够则单条延迟最低）"
+    "B02_dp2_tp8_36k|2|36864|36864|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|64K主力#1：DP=2(attn_tp=8)+36K干净2步（峰值激活减半，防OOM且无尾chunk）"
+    "B03_dp2_tp8_36k_ovl_lb|2|36864|36864|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--load-balance-method total_tokens|DP=2+36K干净2步+开overlap+total_tokens均衡"
+    "B04_dp2_tp8_24k|2|24576|24576|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|DP=2+24K干净3步（稳健激活显存对照）"
+    "B05_dp2_tp8_18k|2|18432|18432|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|DP=2+18K干净4步（最稳显存+细粒度并发）"
+    "B06_dp2_tp8_36k_shmsync|2|36864|36864|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640 SGLANG_OPT_SCHEDULER_SHM_SYNC=1 SGLANG_ENABLE_OVERLAP_PLAN_STREAM=1|--disable-overlap-schedule|DP=2+36K+SHM同步+计划流重叠"
+    "B07_dp4_tp4_36k_lb|4|36864|36864|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule --load-balance-method total_tokens|64K高并发#1：DP=4(attn_tp=4)+36K干净2步+total_tokens均衡"
+    "B08_dp4_tp4_24k_lb|4|24576|24576|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule --load-balance-method total_tokens|64K高并发#2：DP=4+24K干净3步+total_tokens均衡"
+    "B09_dp4_tp4_18k_lb|4|18432|18432|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule --load-balance-method total_tokens|64K高并发#3：DP=4+18K干净4步+total_tokens均衡（最稳显存+高并发吞吐）"
+    "B10_dp4_tp4_18k_ovl_lb|4|18432|18432|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--load-balance-method total_tokens|DP=4+18K干净4步+开overlap+total_tokens均衡"
   )
 else
   CONFIG_SPECS=(
