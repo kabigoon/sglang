@@ -5,7 +5,7 @@
 #
 # 与纯D/混布脚本的核心区别：
 #   1. 彻底关闭 DSpark 投机解码（纯P只出1个token，投机0收益且白占~10GB显存）
-#   2. 关闭 Decode/Prefill CUDA/NPU Graph（--disable-cuda-graph，启动省~80s且省显存）
+#   2. 关闭 Decode/Prefill CUDA/NPU Graph（--disable-decode-cuda-graph --disable-prefill-cuda-graph，启动省~80s且省显存）
 #   3. 默认关闭 Radix Cache（--disable-radix-cache，确保严格0%命中且无树维护开销）
 #   4. 仅在 DP_SIZE>1 时传 --enable-dp-lm-head，原生支持 DP=1/2/4/8 与 Prefill CP Zigzag
 #   5. 默认开启已验证的 A3 加速项：HCCL AIV + NPU 多流 + #1120/#53727 W4A8 融合 GMM
@@ -146,7 +146,8 @@ python3 -m sglang.launch_server \
   --chunked-prefill-size "${CHUNKED_PREFILL}" \
   --max-prefill-tokens "${MAX_PREFILL_TOKENS}" \
   --kv-cache-dtype auto \
-  --disable-cuda-graph \
+  --disable-decode-cuda-graph \
+  --disable-prefill-cuda-graph \
   --language-model-only \
   --json-model-override-args '{"quantization_config": null}' \
   ${PARALLEL_ARGS[@]+"${PARALLEL_ARGS[@]}"} \

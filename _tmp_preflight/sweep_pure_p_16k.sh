@@ -416,7 +416,7 @@ for spec in "${CONFIG_SPECS[@]}"; do
   done
 
   if [ "$SRV_OK" != "1" ]; then
-    ERR_REASON=$(grep -oE "OutOfMemoryError|ValueError:.*|AssertionError:.*|RuntimeError:.*|EZ1008.*|EL0019.*|EI0019.*" "$SLOG" | tail -1 | tr ',' ';' | cut -c1-120)
+    ERR_REASON=$(grep -oE "sglang serve: error:.*|OutOfMemoryError|ValueError:.*|AssertionError:.*|RuntimeError:.*|EZ1008.*|EL0019.*|EI0019.*" "$SLOG" | tail -1 | tr ',' ';' | cut -c1-120)
     [ -z "$ERR_REASON" ] && ERR_REASON="startup_fail(${RES})"
     python3 - "$META_CSV" "$CFG_NAME" "FAIL:${ERR_REASON}" "$wait_s" "-" "-" "$HYPOTHESIS" "$SRV_CMD_STR" <<'PY'
 import csv, sys
