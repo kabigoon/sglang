@@ -87,6 +87,7 @@ from sglang.srt.layers.cp.utils import (
     cp_gather_after_forward,
     cp_gather_full_sequence_states,
     cp_materialize_global_token_order,
+    cp_shard_hidden_states,
     is_cp_active,
 )
 from sglang.srt.layers.deep_gemm_wrapper.configurer import DEEPGEMM_SCALE_UE8M0
@@ -4276,9 +4277,20 @@ class DeepseekV4Model(nn.Module):
                         self.engram_hasher, global_input_ids, hash_ids
                     )
                 else:
-                    hash_ids = self.engram_hasher(global_input_ids, forward_batch)
-                parallel = get_parallel()
-                hash_ids = hash_ids[parallel.attn_cp_rank :: parallel.attn_cp_size]
+                    # On NPU CP, _forward_impl switches forward_batch.positions
+                    # to the CP-local slice; restore global positions while
+                    # hashing global_input_ids.
+                    saved_positions = forward_batch.positions
+                    global_positions = getattr(
+                        forward_batch, "dsv4_cp_global_positions", None
+                    )
+                    if global_positions is not None:
+                        forward_batch.positions = global_positions[:total]
+                    try:
+                        hash_ids = self.engram_hasher(global_input_ids, forward_batch)
+                    finally:
+                        forward_batch.positions = saved_positions
+                hash_ids = cp_shard_hidden_states(hash_ids, forward_batch)
                 pad_rows = hidden_states.shape[0] - hash_ids.shape[0]
                 if pad_rows > 0:
                     hash_ids = torch.cat(
