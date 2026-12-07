@@ -54,7 +54,8 @@ fi
 IN_LEN=${IN_LEN:-16384}
 OUT_LEN=${OUT_LEN:-1}
 REQ_RATE=${REQ_RATE:-1000}
-CONC_LIST=${CONC_LIST:-"1 2 4 6 8 12 16"}
+CONC_LIST=${CONC_LIST:-"1 2 3 4 6 8 12"}
+MATRIX=${MATRIX:-r2}                         # r2(默认: 修通CP + 24K消掉377尾chunk) | r1(第一轮摸底)
 C1_PROMPTS=${C1_PROMPTS:-5}                  # C=1 取 5 条样本（约 10~20s）
 WAVES=${WAVES:-2}                            # C>1 默认跑 2 波稳态；设 WAVES=1 即同事单波口径
 MAX_PROMPTS=${MAX_PROMPTS:-32}
@@ -84,36 +85,41 @@ STAGE="$OUT/stage.txt"
 CLIENT_DIR="$OUT/client_outputs"
 ALL_CLIENT_OUT="$OUT/all_client_outputs.txt"
 
-# ---------------- 第一批 10 组纯P摸底矩阵 ----------------
-# 注：DeepSeek-V4.1 config.o_groups=8，非 CP 下 n_local_groups=8//attn_tp_size，故非 CP 需 DP>=2 (attn_tp<=8)；
-#     DP=1 全 16 die 算单条请求必须走 Prefill CP Zigzag (P08: CP=16, attn_tp=1 -> n_local_groups=8)。
+# ---------------- 纯P调优矩阵 ----------------
+# 注：
+#   - DeepSeek-V4.1 config.o_groups=8：非 CP 需 DP>=2 (attn_tp<=8)；DP=1 全16die必须走 Prefill CP Zigzag。
+#   - generated-shared-prefix --gsp-system-prompt-len 16384 实际含模板共 ~16760 tok；
+#     设 CHUNK=24576/rank 可真正 1 步算完，彻底消除 377-token 尾 chunk（单步省 ~300ms、C=2 消除 2.38s 错峰气泡）。
 # 1:NAME | 2:DP_SIZE | 3:CHUNK_PER_RANK | 4:MAX_PREFILL_TOKENS | 5:MEM_FRACTION
 # 6:MAX_TOTAL_TOKENS | 7:MOE_BACKEND | 8:EXTRA_ENV | 9:EXTRA_ARGS | 10:HYPOTHESIS
-CONFIG_SPECS=(
-  # ===== 维度一：DP=2 (attn_tp=8, 非CP最大合法并行度) × Chunk / AllGather / Overlap =====
-  # 注：DSV4.1 W4A8 moe_intermediate=2304，MOE_BACKEND=none(TP16) 下 K=2304/16=144 不能被64整除(EZ0026)，故全用EP后端。
-  "P01_dp2_tp8_ascend_16k|2|16384|32768|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|非CP最低TTFT锚点：DP=2(attn_tp=8) + ascend_ops(alltoallv) + 16K单步"
+if [ "$MATRIX" = "r1" ]; then
+  CONFIG_SPECS=(
+    "P01_dp2_tp8_ascend_16k|2|16384|32768|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|非CP最低TTFT锚点：DP=2(attn_tp=8) + ascend_ops(alltoallv) + 16K"
+    "P02_dp2_tp8_ascend_8k|2|8192|16384|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|DP=2(attn_tp=8) + ascend_ops + 8192/rank"
+    "P04_dp2_tp8_ascend_ovl_16k|2|16384|32768|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640||DP=2(attn_tp=8) + ascend_ops + 开overlap"
+    "P05_dp4_tp4_ascend_16k|4|16384|16384|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|DP=4(attn_tp=4) + ascend_ops + 16K"
+    "P06_dp4_tp4_ascend_8k|4|8192|8192|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|DP=4 + ascend_ops + 8192/rank"
+    "P07_dp4_tp4_deepep_16k|4|16384|16384|0.88|200000|deepep|HCCL_BUFFSIZE=640 DEEPEP_NORMAL_LONG_SEQ_PER_ROUND_TOKENS=1024|--disable-overlap-schedule|DP=4 + deepep(normal) + 16K"
+  )
+else
+  CONFIG_SPECS=(
+    # ===== 第二轮主力一：修复 Engram CP positions + Zigzag 切片后的 Prefill CP（主攻砸破 TTFT < 2s！）=====
+    "R2_P1_dp1_cp16_24k|1|24576|24576|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|全16die算单条16K(每die仅~1047 tok) + 24K真单步无尾chunk（砸破2s头号种子，胜出需过精度）"
 
-  "P02_dp2_tp8_ascend_8k|2|8192|16384|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|DP=2(attn_tp=8) + ascend_ops + 8192/rank(2步对照P01单步，验证chunk与显存/流水权衡)"
+    "R2_P2_dp2_cp8_24k|2|24576|24576|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|双DP+CP8(每die~2095 tok) + 24K真单步（2s内高并发吞吐头号种子，胜出需过精度）"
 
-  "P03_dp2_tp8_ascend_ag_16k|2|16384|32768|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640 ASCEND_OPS_PREFILL=allgather|--disable-overlap-schedule|DP=2(attn_tp=8) + ascend_ops(prefill=allgather) + 16K单步（大token数AllGather对照AllToAllV）"
+    "R2_P3_dp4_cp4_24k|4|24576|24576|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|四DP+CP4(每die~4190 tok) + 24K真单步（若进2s则4组并发吞吐最高，胜出需过精度）"
 
-  "P04_dp2_tp8_ascend_ovl_16k|2|16384|32768|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640||DP=2(attn_tp=8) + ascend_ops + 开overlap调度（无DSpark下验证多波流水重叠收益）"
+    "R2_P4_dp1_cp16_ovl_24k|1|24576|24576|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag|全16die CP16 + 开overlap调度（测多波流水重叠吞吐收益）"
 
-  # ===== 维度二：DP=4 (attn_tp=4, 4组高并发) × Chunk / DeepEP =====
-  "P05_dp4_tp4_ascend_16k|4|16384|16384|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|DP=4(attn_tp=4) + ascend_ops + 16K单步（4组高并发吞吐主力候选）"
+    "R2_P5_dp2_cp8_8k|2|8192|8192|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|双DP+CP8 + 8K chunk对照（验证CP下多步chunk是否更利于高并发）"
 
-  "P06_dp4_tp4_ascend_8k|4|8192|8192|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|DP=4 + ascend_ops + 8192/rank(2步对照1步，看是否更稳更快)"
+    # ===== 第二轮主力二：非CP 24K 真单步对照（彻底消除 377-token 尾 chunk 及其 C=2 2.38s 错峰气泡）=====
+    "R2_P6_dp2_tp8_24k|2|24576|24576|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|非CP DP=2(attn_tp=8) + 24K真单步（对照R1 P01，消掉377尾chunk看能降多少ms）"
 
-  "P07_dp4_tp4_deepep_16k|4|16384|16384|0.88|200000|deepep|HCCL_BUFFSIZE=640 DEEPEP_NORMAL_LONG_SEQ_PER_ROUND_TOKENS=1024|--disable-overlap-schedule|DP=4 + deepep(normal模式，无LL开销) + 16K单步对照"
-
-  # ===== 维度三：Prefill CP Zigzag（attn_tp=1 -> n_local_groups=8；关DSpark+关图后每die多~19GB显存，专攻TTFT<2s！）=====
-  "P08_dp1_cp16_ascend_16k|1|16384|32768|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|极限单条CP：DP=1 + zigzag CP(16)，全16die算1条16K(每die仅1024 tok，胜出需过精度)"
-
-  "P09_dp2_cp8_ascend_16k|2|16384|32768|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|双DP+CP8：DP=2 + zigzag CP(8)，每die算2048 token(胜出需过精度)"
-
-  "P10_dp4_cp4_ascend_16k|4|16384|16384|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|四DP+CP4：DP=4 + zigzag CP(4)，兼顾4组并发与序列并行(胜出需过精度)"
-)
+    "R2_P7_dp4_tp4_24k|4|24576|24576|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|非CP DP=4(attn_tp=4) + 24K真单步（对照R1 P05/P06，消掉377尾chunk看C=2/4吞吐）"
+  )
+fi
 
 # ---------------- 工具函数 ----------------
 stage() { printf '%s | %s\n' "$(date '+%F %T')" "$*" >> "$STAGE" 2>/dev/null || true; }
