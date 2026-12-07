@@ -53,23 +53,27 @@ fi
 # 纯 P 压测口径
 IN_LEN=${IN_LEN:-16384}
 OUT_LEN=${OUT_LEN:-1}
+if [ -z "${GRAPH_MAX_SEQ:-}" ]; then
+  if [ "$IN_LEN" -le 24576 ]; then GRAPH_MAX_SEQ=32768; else GRAPH_MAX_SEQ=81920; fi
+fi
 REQ_RATE=${REQ_RATE:-1000}
 CONC_LIST=${CONC_LIST:-"1 2 3 4 6 8 12"}
-MATRIX=${MATRIX:-r2}                         # r2(默认: 修通CP + 24K消掉377尾chunk) | r1(第一轮摸底)
-C1_PROMPTS=${C1_PROMPTS:-5}                  # C=1 取 5 条样本（约 10~20s）
+MATRIX=${MATRIX:-r2}                         # r2 | r1 | 16k_overnight | 64k_overnight
+C1_PROMPTS=${C1_PROMPTS:-5}                  # C=1 样本数
 WAVES=${WAVES:-2}                            # C>1 默认跑 2 波稳态；设 WAVES=1 即同事单波口径
 MAX_PROMPTS=${MAX_PROMPTS:-32}
 SEED=${SEED:-42}
 
 # SLA 判据与早停阈值
 SLO_STAT=${SLO_STAT:-mean}                   # mean | median | p90
-SLO_TTFT_MS=${SLO_TTFT_MS:-2000}             # 纯P硬目标：TTFT avg < 2s
+SLO_TTFT_MS=${SLO_TTFT_MS:-2000}             # 纯P硬目标（16K=2000ms, 64K=8000ms）
 MAX_HIT_PCT=${MAX_HIT_PCT:-5}                # 严格 0% 命中守卫
-C1_GATE_TTFT_MS=${C1_GATE_TTFT_MS:-4500}     # C=1 若连 4.5s 都进不去，跳过高并发省时（但 2~4.5s 仍测 C=2/4 拿斜率）
+C1_GATE_TTFT_MS=${C1_GATE_TTFT_MS:-4500}     # C=1 超此阈值跳过高并发省时
 EARLY_STOP_TTFT_MS=${EARLY_STOP_TTFT_MS:-5000}
 
 READY_TIMEOUT=${READY_TIMEOUT:-600}
-BENCH_TIMEOUT=${BENCH_TIMEOUT:-900}
+WARMUP_TIMEOUT=${WARMUP_TIMEOUT:-240}        # 热身卡死最多等 4 分钟，防止过夜脚本挂死
+BENCH_TIMEOUT=${BENCH_TIMEOUT:-600}
 HB=${HB:-20}
 GLOBAL_EXTRA_ENV=${GLOBAL_EXTRA_ENV:-""}
 KEEP_LAST_SERVER=${KEEP_LAST_SERVER:-0}
@@ -100,6 +104,37 @@ if [ "$MATRIX" = "r1" ]; then
     "P05_dp4_tp4_ascend_16k|4|16384|16384|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|DP=4(attn_tp=4) + ascend_ops + 16K"
     "P06_dp4_tp4_ascend_8k|4|8192|8192|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|DP=4 + ascend_ops + 8192/rank"
     "P07_dp4_tp4_deepep_16k|4|16384|16384|0.88|200000|deepep|HCCL_BUFFSIZE=640 DEEPEP_NORMAL_LONG_SEQ_PER_ROUND_TOKENS=1024|--disable-overlap-schedule|DP=4 + deepep(normal) + 16K"
+  )
+elif [ "$MATRIX" = "16k_overnight" ]; then
+  # 16K/1 (实际~16760 tok) 过夜11组全覆盖：CP16/CP8/CP4 × 真单步24K/干净2步9216/overlap/total_tokens + 非CP真单步/干净2步 + fused_op探索
+  CONFIG_SPECS=(
+    "A01_dp1_cp16_24k|1|24576|24576|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|16K主攻#1：DP=1+CP16(每die~1047 tok)+24K真单步无尾chunk（砸破2s头号种子，胜出需过精度）"
+    "A02_dp2_cp8_24k|2|24576|24576|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|16K主攻#2：DP=2+CP8(每die~2095 tok)+24K真单步（2s内高并发吞吐头号种子，胜出需过精度）"
+    "A03_dp4_cp4_24k|4|24576|24576|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|16K主攻#3：DP=4+CP4(每die~4190 tok)+24K真单步（4组高并发吞吐候选，胜出需过精度）"
+    "A04_dp1_cp16_ovl_24k|1|24576|24576|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag|DP=1+CP16+24K+开overlap调度（测多波流水重叠吞吐收益）"
+    "A05_dp2_cp8_ovl_lb_24k|2|24576|24576|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --load-balance-method total_tokens|DP=2+CP8+24K+开overlap+total_tokens均衡（高并发防DP偏斜）"
+    "A06_dp2_cp8_9k|2|9216|9216|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|DP=2+CP8+9216/r干净2步(无377尾chunk，验证CP下2步并发吞吐)"
+    "A07_dp1_cp16_9k|1|9216|9216|0.88|160000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|DP=1+CP16+9216/r干净2步对照A01"
+    "A08_dp2_tp8_24k|2|24576|24576|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|非CP锚点：DP=2(attn_tp=8)+24K真单步（彻底消除R1 P01的377尾chunk与C=2 2.38s气泡）"
+    "A09_dp2_tp8_9k|2|9216|9216|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|非CP DP=2(attn_tp=8)+9216/r干净2步（消除R1 P02的377尾chunk）"
+    "A10_dp4_tp4_24k_lb|4|24576|24576|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule --load-balance-method total_tokens|非CP DP=4(attn_tp=4)+24K真单步+total_tokens均衡（高吞吐锚点）"
+    "A11_dp2_tp8_24k_fusedop|2|24576|24576|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640 ASCEND_OPS_PREFILL=fused_op|--disable-overlap-schedule|探索：DP=2+ascend_ops(prefill=fused_op MegaMoE，每die~2095<=4096)"
+  )
+elif [ "$MATRIX" = "64k_overnight" ]; then
+  # 64K/1 (实际~66200 tok, GRAPH_MAX_SEQ=81920, TTFT < 8s) 过夜11组全覆盖：
+  # 干净步数切分：73728(真1步) / 36864(真2步) / 24576(真3步) / 18432(真4步)，全部避免小尾chunk！
+  CONFIG_SPECS=(
+    "B01_dp1_cp16_72k|1|73728|73728|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|64K主攻#1：DP=1+CP16(每die仅~4150 tok)+72K真1步（砸破8s头号种子，胜出需过精度）"
+    "B02_dp2_cp8_72k|2|73728|73728|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|64K主攻#2：DP=2+CP8(每die~8300 tok)+72K真1步（8s内高并发吞吐头号种子，胜出需过精度）"
+    "B03_dp2_cp8_36k|2|36864|36864|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|64K主攻#3：DP=2+CP8+36K干净2步（峰值激活减半，防64K显存紧张且利于并发）"
+    "B04_dp4_cp4_36k|4|36864|36864|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|64K高并发：DP=4+CP4(每die~8300 tok/步)+36K干净2步（若进8s则4组并发吞吐最高）"
+    "B05_dp4_cp4_24k|4|24576|24576|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|DP=4+CP4+24K干净3步（最稳显存+平滑多并发调度）"
+    "B06_dp2_cp8_ovl_lb_36k|2|36864|36864|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --load-balance-method total_tokens|DP=2+CP8+36K+开overlap+total_tokens均衡（多波流水重叠冲吞吐）"
+    "B07_dp1_cp16_36k|1|36864|36864|0.88|200000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|DP=1+CP16+36K干净2步（对照B01真1步，验证峰值激活与并发权衡）"
+    "B08_dp2_tp8_36k|2|36864|36864|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|非CP锚点#1：DP=2(attn_tp=8)+36K干净2步（非CP纯P 64K低延迟对照）"
+    "B09_dp2_tp8_24k|2|24576|24576|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule|非CP锚点#2：DP=2(attn_tp=8)+24K干净3步（防36K激活OOM的稳健对照）"
+    "B10_dp4_tp4_24k_lb|4|24576|24576|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule --load-balance-method total_tokens|非CP DP=4(attn_tp=4)+24K干净3步+total_tokens均衡（4组高并发非CP对照）"
+    "B11_dp4_tp4_18k_lb|4|18432|18432|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule --load-balance-method total_tokens|非CP DP=4+18K干净4步+total_tokens均衡（最稳显存+高并发吞吐）"
   )
 else
   CONFIG_SPECS=(
@@ -221,11 +256,13 @@ PY
 }
 
 render_report() {
-  python3 - "$CSV" "$META_CSV" "$REPORT" "$SLO_STAT" "$SLO_TTFT_MS" "$MAX_HIT_PCT" "$ALL_CLIENT_OUT" "$CLIENT_DIR" <<'PY'
+  python3 - "$CSV" "$META_CSV" "$REPORT" "$SLO_STAT" "$SLO_TTFT_MS" "$MAX_HIT_PCT" "$ALL_CLIENT_OUT" "$CLIENT_DIR" "$IN_LEN" "$OUT_LEN" <<'PY'
 import csv, math, os, sys, time
 
-csv_path, meta_path, report_path, stat, slo_ttft, max_hit, all_cli, cli_dir = sys.argv[1:9]
-slo_ttft, max_hit = float(slo_ttft), float(max_hit)
+csv_path, meta_path, report_path, stat, slo_ttft, max_hit, all_cli, cli_dir, in_len, out_len = sys.argv[1:11]
+slo_ttft, max_hit, in_len_i = float(slo_ttft), float(max_hit), int(in_len)
+in_label = f"{in_len_i // 1024}K" if in_len_i % 1024 == 0 else str(in_len_i)
+slo_sec = f"{slo_ttft / 1000.0:g}s"
 
 rows = list(csv.DictReader(open(csv_path, newline=""))) if os.path.exists(csv_path) else []
 metas = list(csv.DictReader(open(meta_path, newline=""))) if os.path.exists(meta_path) else []
@@ -242,7 +279,7 @@ passing = [r for r in rows if r.get("sla_pass") == "PASS"]
 passing_by_in = sorted(passing, key=lambda r: fnum(r.get("in_tput")) or -1.0, reverse=True)
 
 lines = [
-    "# DeepSeek-V4.1 W4A8 纯P（16K/1, 0% 命中, TTFT < 2s）自动调优报告",
+    f"# DeepSeek-V4.1 W4A8 纯P（{in_label}/{out_len}, 0% 命中, TTFT < {slo_sec}）自动调优报告",
     "",
     f"- 生成时间: `{time.strftime('%Y-%m-%d %H:%M:%S')}`",
     f"- SLA 口径: `{stat}` TTFT <= `{slo_ttft:.0f} ms` 且 完整性=OK 且 `HIT <= {max_hit:.0f}%`（纯 0% 命中）",
@@ -282,7 +319,7 @@ if passing_by_in:
             "```",
         ]
 else:
-    lines.append("> 暂无满足 TTFT <= 2000ms 的测试点；请查看下表按 TTFT 排序最接近 2s 的配置。")
+    lines.append(f"> 暂无满足 TTFT <= {slo_ttft:.0f}ms 的测试点；请查看下表按 TTFT 排序最接近 {slo_sec} 的配置。")
     valid = [r for r in rows if fnum(r.get("ttft_slo_ms")) is not None]
     if valid:
         fastest = sorted(valid, key=lambda r: fnum(r.get("ttft_slo_ms")))[0]
@@ -360,7 +397,7 @@ for spec in "${CONFIG_SPECS[@]}"; do
     CHUNKED_PREFILL=$((CHUNK_PER_RANK * DP_SIZE))
   fi
   FULL_ENV="${CFG_ENV}${GLOBAL_EXTRA_ENV:+ ${GLOBAL_EXTRA_ENV}}"
-  SRV_CMD_STR="EXTRA_ENV=\"${FULL_ENV}\" EXTRA_ARGS=\"${CFG_ARGS}\" MOE_BACKEND=${MOE_BACKEND} DP_SIZE=${DP_SIZE} CHUNKED_PREFILL=${CHUNKED_PREFILL} MAX_PREFILL_TOKENS=${MAX_PREFILL_TOKENS} MEM_FRACTION=${MEM_FRACTION} MAX_TOTAL_TOKENS=${MAX_TOTAL_TOKENS} PORT=${PORT} MODEL_PATH=${MODEL} bash _tmp_preflight/run_dsv41_pure_p.sh"
+  SRV_CMD_STR="EXTRA_ENV=\"${FULL_ENV}\" EXTRA_ARGS=\"${CFG_ARGS}\" MOE_BACKEND=${MOE_BACKEND} DP_SIZE=${DP_SIZE} CHUNKED_PREFILL=${CHUNKED_PREFILL} MAX_PREFILL_TOKENS=${MAX_PREFILL_TOKENS} MEM_FRACTION=${MEM_FRACTION} MAX_TOTAL_TOKENS=${MAX_TOTAL_TOKENS} GRAPH_MAX_SEQ=${GRAPH_MAX_SEQ} PORT=${PORT} MODEL_PATH=${MODEL} bash _tmp_preflight/run_dsv41_pure_p.sh"
 
   echo
   log "------------------------------------------------------------"
@@ -397,6 +434,7 @@ for spec in "${CONFIG_SPECS[@]}"; do
       SKIP_PKILL=1 PORT="$PORT" VARIANT="$VARIANT" MODEL_PATH="$MODEL" \
       DP_SIZE="$DP_SIZE" CHUNKED_PREFILL="$CHUNKED_PREFILL" MAX_PREFILL_TOKENS="$MAX_PREFILL_TOKENS" \
       MEM_FRACTION="$MEM_FRACTION" MAX_TOTAL_TOKENS="$MAX_TOTAL_TOKENS" \
+      GRAPH_MAX_SEQ="$GRAPH_MAX_SEQ" \
       MOE_BACKEND="$MOE_BACKEND" EXTRA_ENV="$FULL_ENV" EXTRA_ARGS="$CFG_ARGS" \
       bash "$HERE/run_dsv41_pure_p.sh"
   ) > "$SLOG" 2>&1 &
@@ -448,9 +486,9 @@ import csv, sys
 csv.writer(open(sys.argv[1], "a", newline="")).writerow(sys.argv[2:])
 PY
 
-  # 2) 轻量热身（1 条 16K/1 消掉首步编译/冷启动尖峰；radix 已关，不留任何缓存）
+  # 2) 轻量热身（消掉首步编译/冷启动尖峰；radix 已关，不留任何缓存）
   WLOG="$CFG_DIR/warmup.log"
-  log "  [2/3] 轻量热身（${DP_SIZE} 条 16K/1 消首步抖动，radix=OFF 不留缓存）..."
+  log "  [2/3] 轻量热身（${DP_SIZE} 条 ${IN_LEN}/${OUT_LEN} 消首步抖动，超时=${WARMUP_TIMEOUT}s，radix=OFF 不留缓存）..."
   PYTHONPATH="${REPO}/python:${PYTHONPATH:-}" python3 -m sglang.benchmark.serving \
     --backend sglang --host "$HOST" --port "$PORT" --model "$MODEL" \
     --dataset-name generated-shared-prefix \
@@ -462,11 +500,12 @@ PY
   while kill -0 "$WPID" 2>/dev/null; do
     sleep "$HB"; wel=$((wel + HB))
     if ! server_is_alive; then kill -9 "$WPID" 2>/dev/null || true; break; fi
-    if [ "$wel" -ge "$BENCH_TIMEOUT" ]; then kill -9 "$WPID" 2>/dev/null || true; W_TIMEOUT=1; break; fi
+    if [ "$wel" -ge "$WARMUP_TIMEOUT" ]; then kill -9 "$WPID" 2>/dev/null || true; W_TIMEOUT=1; break; fi
   done
   wait "$WPID"; WRC=$?
   if [ "$WRC" -ne 0 ] || [ "$W_TIMEOUT" = "1" ] || ! server_is_alive; then
-    W_ERR=$(grep -oE "OutOfMemoryError|RuntimeError:.*|ValueError:.*|EZ1008.*|EL0019.*" "$SLOG" | tail -1 | tr ',' ';' | cut -c1-100)
+    W_ERR=$(grep -oE "HCCL_BUFFSIZE.*|Assertion '[^']*' failed.*|OutOfMemoryError|RuntimeError:.*|ValueError:.*|EZ[0-9]+.*|EL[0-9]+.*" "$SLOG" | tail -1 | tr ',' ';' | cut -c1-120)
+    [ "$W_TIMEOUT" = "1" ] && [ -z "$W_ERR" ] && W_ERR="warmup_timeout(${WARMUP_TIMEOUT}s)"
     [ -z "$W_ERR" ] && W_ERR="warmup_failed(rc=${WRC})"
     log "  [FAIL] 热身失败: ${W_ERR}"
     archive_client_output "$CFG_NAME" "warmup" "$SRV_CMD_STR" "warmup" "$WLOG" "" "FAIL:$W_ERR"
