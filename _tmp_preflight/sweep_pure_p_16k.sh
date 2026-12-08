@@ -58,7 +58,7 @@ if [ -z "${GRAPH_MAX_SEQ:-}" ]; then
 fi
 REQ_RATE=${REQ_RATE:-1000}
 CONC_LIST=${CONC_LIST:-"1 2 3 4 6 8 12"}
-MATRIX=${MATRIX:-r2}                         # r2 | r1 | 16k_overnight | 64k_overnight
+MATRIX=${MATRIX:-r2}                         # r2 | r1 | 16k_overnight | 64k_overnight | 16k_cp16 | 64k_cp16
 C1_PROMPTS=${C1_PROMPTS:-5}                  # C=1 样本数
 WAVES=${WAVES:-2}                            # C>1 默认跑 2 波稳态；设 WAVES=1 即同事单波口径
 MAX_PROMPTS=${MAX_PROMPTS:-32}
@@ -133,6 +133,31 @@ elif [ "$MATRIX" = "64k_overnight" ]; then
     "B08_dp4_tp4_24k_lb|4|24576|24576|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule --load-balance-method total_tokens|64K高并发#2：DP=4+24K干净3步+total_tokens均衡"
     "B09_dp4_tp4_18k_lb|4|18432|18432|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--disable-overlap-schedule --load-balance-method total_tokens|64K高并发#3：DP=4+18K干净4步+total_tokens均衡（最稳显存+高并发吞吐）"
     "B10_dp4_tp4_18k_ovl_lb|4|18432|18432|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--load-balance-method total_tokens|DP=4+18K干净4步+开overlap+total_tokens均衡"
+  )
+elif [ "$MATRIX" = "16k_cp16" ]; then
+  # 16K/1 (实际~16752 tok, TTFT < 2s) DP=1 CP=16 Zigzag 冲顶矩阵（4档Chunk × overlap关/开 = 8组）
+  # 注：3×16752=50256，用 53248(52K) 可正好无尾 chunk 一步吞 3 条 16K；73728(72K) 一步吞 4 条 16K。
+  CONFIG_SPECS=(
+    "C16_24k_noovl|1|24576|24576|0.88|240000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|CP16基准(已验749ms@C1/1198ms@C2)：24K单步1条16K，关overlap"
+    "C16_24k_ovl|1|24576|24576|0.88|240000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag|CP16 24K + 开overlap（隐藏多并发步间调度开销）"
+    "C16_36k_noovl|1|36864|36864|0.88|240000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|CP16 36K（单步合批2条16K=33.5K，每die仅2304 tok），关overlap"
+    "C16_36k_ovl|1|36864|36864|0.88|240000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag|CP16 36K（单步合批2条16K）+ 开overlap"
+    "C16_48k_noovl|1|53248|53248|0.88|240000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|CP16 52K（单步合批3条16K=50.3K无尾chunk，每die 3328 tok），关overlap"
+    "C16_48k_ovl|1|53248|53248|0.88|240000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag|CP16 52K（单步合批3条16K）+ 开overlap"
+    "C16_72k_noovl|1|73728|73728|0.88|240000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|CP16 72K（单步合批4条16K=67.0K，每die 4608 tok），关overlap"
+    "C16_72k_ovl|1|73728|73728|0.88|240000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag|CP16 72K（单步合批4条16K）+ 开overlap"
+  )
+elif [ "$MATRIX" = "64k_cp16" ]; then
+  # 64K/1 (实际~66200 tok, TTFT < 8s) DP=1 CP=16 Zigzag 冲顶矩阵（4档Chunk × overlap关/开 = 8组）
+  CONFIG_SPECS=(
+    "L64_24k_noovl|1|24576|24576|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|CP16基准(已验3078ms@C1)：24K 3步64K，关overlap"
+    "L64_24k_ovl|1|24576|24576|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag|CP16 24K 3步64K + 开overlap"
+    "L64_36k_noovl|1|36864|36864|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|CP16 36K干净2步64K（每die 2304 tok），关overlap"
+    "L64_36k_ovl|1|36864|36864|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag|CP16 36K干净2步64K + 开overlap"
+    "L64_48k_noovl|1|49152|49152|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|CP16 48K 2步(48K+18K，每die 3072 tok)，关overlap"
+    "L64_48k_ovl|1|49152|49152|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag|CP16 48K 2步 + 开overlap"
+    "L64_72k_noovl|1|73728|73728|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag --disable-overlap-schedule|CP16 72K真1-shot 64K（0切块开销，每die 4608 tok），关overlap"
+    "L64_72k_ovl|1|73728|73728|0.88|280000|ascend_ops|HCCL_BUFFSIZE=640|--enable-prefill-cp --cp-strategy zigzag|CP16 72K真1-shot 64K + 开overlap"
   )
 else
   CONFIG_SPECS=(
