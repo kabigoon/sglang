@@ -161,14 +161,15 @@ trap cleanup EXIT
 
 wait_server_ready() {
   local slog="$1"
-  local timeout="${2:-360}"
+  local srv_pid="$2"
+  local timeout="${3:-360}"
   local elapsed=0
   while [ "$elapsed" -lt "$timeout" ]; do
     if curl -sf "http://127.0.0.1:${PORT}/v1/models" >/dev/null 2>&1; then
       log "  server ready (${elapsed}s)"
       return 0
     fi
-    if ! pgrep -f "sglang\.launch_server" >/dev/null 2>&1; then
+    if ! kill -0 "$srv_pid" 2>/dev/null; then
       log "  [FAIL] server 进程提前退出 (${elapsed}s)！"
       local line
       line=$(grep -n "Traceback (most recent call last):" "$slog" | head -1 | cut -d: -f1)
@@ -328,14 +329,15 @@ run_config() {
   cleanup
   sleep 2
 
-  VARIANT="$VARIANT" PORT="$PORT" TP_SIZE=16 DP_SIZE="$dp" \
+  SKIP_PKILL=1 VARIANT="$VARIANT" PORT="$PORT" TP_SIZE=16 DP_SIZE="$dp" \
     CHUNKED_PREFILL="$((chunk_per_r * dp))" MAX_PREFILL_TOKENS="$chunk_per_r" \
     MOE_BACKEND=ascend_ops MEM_FRACTION=0.88 MAX_TOTAL_TOKENS="$kv_tok" \
     GRAPH_MAX_SEQ="$graph_max_seq" RADIX_OFF=1 HCCL_BUFFSIZE=640 \
     EXTRA_ARGS="$extra_args" \
     bash "$RUN_SERVER" > "$slog" 2>&1 &
+  local srv_pid=$!
 
-  if ! wait_server_ready "$slog" 360; then
+  if ! wait_server_ready "$slog" "$srv_pid" 360; then
     return 1
   fi
   return 0
