@@ -59,7 +59,7 @@ def old_e8m0_to_float(raw: torch.Tensor) -> torch.Tensor:
     return (exps << 23).view(torch.float32).masked_fill(exps == 0, 2.0**-127)
 
 # 1. 全量 256 值 bit-for-bit 校验（含 e=0 -> 2^-127 和 e=255 -> +inf）
-all_bytes = torch.arange(256, dtype=torch.uint8, device=device)
+all_bytes = torch.arange(256, dtype=torch.int32, device=device).to(torch.uint8)
 ref = old_e8m0_to_float(all_bytes)
 got = _e8m0_to_float(all_bytes)
 ref_bits = ref.view(torch.int32)
@@ -69,7 +69,7 @@ assert mismatch == 0, f"_e8m0_to_float bit mismatch: {mismatch}/256"
 print(f"[PASS] _e8m0_to_float 256/256 bit-exact match (e=0: {got[0].item():.3e}, e=127: {got[127].item()}, e=255: {got[255].item()})")
 
 # 2. 真实 16K 形状 [16752, 24, 8] 计时对比
-raw_16k = torch.randint(0, 255, (16752, 24, 8), dtype=torch.uint8, device=device)
+raw_16k = torch.randint(0, 255, (16752, 24, 8), dtype=torch.int32, device=device).to(torch.uint8)
 for _ in range(3):
     _ = old_e8m0_to_float(raw_16k)
     _ = _e8m0_to_float(raw_16k)
@@ -95,8 +95,8 @@ dim = 256
 tp_size = 16
 row_start = 100_000
 rows = num_rows // tp_size  # 125,000 rows owned
-weight = torch.randint(-128, 127, (rows, dim), dtype=torch.int8, device=device)
-scale = torch.randint(120, 134, (rows, dim // 32), dtype=torch.uint8, device=device)
+weight = torch.randint(-128, 127, (rows, dim), dtype=torch.int32, device=device).to(torch.int8)
+scale = torch.randint(120, 134, (rows, dim // 32), dtype=torch.int32, device=device).to(torch.uint8)
 indices = torch.randint(0, num_rows, (16752, 3, 8), dtype=torch.int64, device=device)
 
 def dense_owned(idx):
