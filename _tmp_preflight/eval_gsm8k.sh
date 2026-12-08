@@ -85,6 +85,14 @@ fi
 # ---------------- 正式评测 ----------------
 echo
 echo "===== [2] 执行命令 ====="
+# 如果未显式匹配服务端 /v1/models 的 id，自动取服务端返回的第一个模型 id，避免 404
+SERVED_MODEL=$(curl -s -m 10 -H "Authorization: Bearer $API_KEY" "${API_URL%/v1}/v1/models" 2>/dev/null \
+  | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["data"][0]["id"] if d.get("data") else "")' 2>/dev/null || true)
+if [ -n "$SERVED_MODEL" ] && [ "$MODEL_NAME" != "$SERVED_MODEL" ]; then
+  echo "  (自动对齐服务端模型 ID: $MODEL_NAME -> $SERVED_MODEL)"
+  MODEL_NAME="$SERVED_MODEL"
+fi
+GEN_CFG=${GEN_CFG:-"{\"max_tokens\": ${MAX_TOKENS}, \"temperature\": ${TEMPERATURE}, \"timeout\": ${TIMEOUT}, \"extra_body\": {\"chat_template_kwargs\": {\"enable_thinking\": ${ENABLE_THINKING}}}}"}
 GEN_CFG_ONE=$(printf '%s' "$GEN_CFG" | tr '\n' ' ' | tr -s ' ')
 DATASET_ARGS_ONE="{\"gsm8k\": {\"local_path\": \"$DATASET_DIR\", \"shuffle\": true, \"shuffle_choices\": true}}"
 echo "evalscope eval \\"
