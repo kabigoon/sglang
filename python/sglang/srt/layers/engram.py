@@ -17,7 +17,7 @@ import mmap
 import os
 import re
 import time
-from typing import Optional, Protocol, Tuple
+from typing import Optional, Protocol, Sequence, Tuple
 
 import msgspec
 import numpy as np
@@ -81,6 +81,7 @@ from sglang.srt.model_executor.runner_backend_utils.breakable_cuda_graph.context
 from sglang.srt.model_executor.runner_backend_utils.tc_piecewise_cuda_graph import (
     get_tc_piecewise_forward_context,
 )
+from sglang.srt.model_executor.runner_utils.capture_mode import get_is_capture_mode
 from sglang.srt.runtime_context import (
     get_context,
     get_exec,
@@ -112,15 +113,33 @@ def _needs_fp8_byte_view() -> bool:
     return is_npu_arch35()
 
 
+_E8M0_LUT_CACHE: dict[torch.device, torch.Tensor] = {}
+
+
+def _get_e8m0_lut(device: torch.device) -> torch.Tensor:
+    lut = _E8M0_LUT_CACHE.get(device)
+    if lut is None:
+        exps = torch.arange(256, dtype=torch.int32)
+        # E == 0 is 2**-127 (a subnormal) and E == 255 is +inf (0x7f800000),
+        # matching (exps << 23).view(float32).masked_fill(exps == 0, 2.0**-127)
+        # bit-for-bit across all 256 byte values.
+        lut = (exps << 23).view(torch.float32).masked_fill(exps == 0, 2.0**-127)
+        lut = lut.to(device=device)
+        _E8M0_LUT_CACHE[device] = lut
+    return lut
+
+
 def _e8m0_to_float(raw: torch.Tensor) -> torch.Tensor:
     """e8m0 bytes -> fp32 as 2**(e - 127), the arithmetic of torch's own cast.
 
-    A5 implements no cast for this dtype either, so the float bits are assembled
-    from the exponent byte -- the same shift the GPU gather kernel applies.
+    A5 implements no cast for this dtype either, and A3's bitwise left-shift
+    falls back to AI_CPU. A 256-entry FP32 lookup table is bit-identical for
+    all uint8 inputs while executing on vector cores.
     """
-    exps = raw.to(torch.int32)
-    # E == 0 is 2**-127, a subnormal, not what zero exponent bits bitcast to.
-    return (exps << 23).view(torch.float32).masked_fill(exps == 0, 2.0**-127)
+    if raw.dtype != torch.uint8:
+        raw = raw.view(torch.uint8)
+    lut = _get_e8m0_lut(raw.device)
+    return torch.index_select(lut, 0, raw.reshape(-1).to(torch.int64)).view(raw.shape)
 
 
 def _is_prime(n: int) -> bool:
@@ -1614,6 +1633,9 @@ class EngramEmbedding(nn.Module):
             self.peer.connect(self.row_start, label)
         if self.host_table is not None:
             self.host_table.finish_load(label)
+        elif self.weight.dtype == torch.int8 or _needs_fp8_byte_view():
+            # Pre-populate the 256-entry E8M0 LUT before any graph capture.
+            _get_e8m0_lut(self.scale.device)
 
     def forward(
         self,
@@ -1646,9 +1668,23 @@ class EngramEmbedding(nn.Module):
             )
             return out
         if cp_all_tokens and self.tp_size > 1:
-            # Prefill CP: gather the hash ids over the CP group first so every
-            # TP rank looks up the same indices, then keep this rank's slice.
             parallel = get_parallel()
+            if parallel.attn_dp_size > 1:
+                # Attention DP + CP: each CP rank holds its own shard of its DP
+                # group's tokens, while different DP groups may hold different
+                # token counts or be idle. Gather every CP shard directly into
+                # the global DP buffer so all TP ranks look up the exact same
+                # indices, reduce owned rows once, and scatter each shard back.
+                assert forward_batch is not None, "the DP+CP engram lookup needs the batch"
+                metadata = forward_batch.attn_cp_metadata
+                cp_shard_counts = (
+                    metadata.per_rank_logical_token or metadata.per_rank_actual_token
+                )
+                return self._dp_global_buffer_lookup(
+                    indices, forward_batch, cp_shard_counts=cp_shard_counts
+                )
+            # Prefill CP (DP=1): gather the hash ids over the CP group first so every
+            # TP rank looks up the same indices, then keep this rank's slice.
             local_rows = indices.shape[0]
             all_indices = indices.new_empty(
                 (parallel.attn_cp_size * local_rows, *indices.shape[1:])
@@ -1715,6 +1751,28 @@ class EngramEmbedding(nn.Module):
             *indices.shape, self.dim, dtype=torch.bfloat16, device=indices.device
         )
 
+    def _dequant_local_rows(self, local: torch.Tensor) -> torch.Tensor:
+        weight, scale = self.weight, self.scale
+        if weight.dtype == torch.int8:
+            # Only the requested rows are dequantized, using graph-safe
+            # INT8/UINT8 gathers and FP32 arithmetic (no FP8 casts on A3).
+            weight = weight[local]
+            scale = _e8m0_to_float(scale[local])
+        elif _needs_fp8_byte_view():
+            # A5 has neither an fp8 index nor an e8m0 cast, so both tables are
+            # read as bytes and the scale's float bits are built directly.
+            weight = weight.view(torch.uint8)[local].view(torch.float8_e4m3fn)
+            scale = _e8m0_to_float(scale.view(torch.uint8)[local])
+        else:
+            weight, scale = weight[local], scale[local]
+            if self.mxfp4:
+                weight = unpack_mxfp4_rows(weight)
+        values = (
+            weight.float().unflatten(-1, (-1, FP8_BLOCK_SIZE))
+            * scale.float().unsqueeze(-1)
+        ).flatten(-2)
+        return values.to(torch.bfloat16)
+
     def _owned_rows(self, indices: torch.Tensor) -> torch.Tensor:
         """Rows of `indices` this rank's shard holds, zero for the rest."""
         if self.rows == 0:
@@ -1722,27 +1780,26 @@ class EngramEmbedding(nn.Module):
         if self.host_table is None and not _cuda_kernels(indices):
             local = indices - self.row_start
             owned = (local >= 0) & (local < self.rows)
+            if (
+                self.tp_size > 1
+                and indices.numel() >= 1024
+                and not get_is_capture_mode()
+                and not is_in_breakable_cuda_graph()
+                and not (indices.is_cuda and torch.cuda.is_current_stream_capturing())
+            ):
+                # In eager prefill under TP > 1, each rank owns ~1/tp_size of
+                # the rows. Gathering and dequantizing only owned rows avoids
+                # tp_size x redundant table reads and FP32 math.
+                owned_pos = owned.reshape(-1).nonzero(as_tuple=False).squeeze(-1)
+                out = self.new_rows(indices).zero_()
+                if owned_pos.numel() > 0:
+                    owned_local = local.reshape(-1).index_select(0, owned_pos)
+                    owned_values = self._dequant_local_rows(owned_local)
+                    out.view(-1, self.dim).index_copy_(0, owned_pos, owned_values)
+                return out
             local = local.masked_fill(~owned, 0)
-            weight, scale = self.weight, self.scale
-            if weight.dtype == torch.int8:
-                # Only the requested rows are dequantized, using graph-safe
-                # INT8/UINT8 gathers and FP32 arithmetic (no FP8 casts on A3).
-                weight = weight[local]
-                scale = _e8m0_to_float(scale[local])
-            elif _needs_fp8_byte_view():
-                # A5 has neither an fp8 index nor an e8m0 cast, so both tables are
-                # read as bytes and the scale's float bits are built directly.
-                weight = weight.view(torch.uint8)[local].view(torch.float8_e4m3fn)
-                scale = _e8m0_to_float(scale.view(torch.uint8)[local])
-            else:
-                weight, scale = weight[local], scale[local]
-                if self.mxfp4:
-                    weight = unpack_mxfp4_rows(weight)
-            values = (
-                weight.float().unflatten(-1, (-1, FP8_BLOCK_SIZE))
-                * scale.float().unsqueeze(-1)
-            ).flatten(-2)
-            return values.to(torch.bfloat16).masked_fill(~owned.unsqueeze(-1), 0)
+            values = self._dequant_local_rows(local)
+            return values.masked_fill(~owned.unsqueeze(-1), 0)
         out = self.new_rows(indices)
         engram_gather(
             *self._table_ptrs(),
@@ -1858,7 +1915,10 @@ class EngramEmbedding(nn.Module):
         return list(sizes)
 
     def _dp_global_buffer_lookup(
-        self, indices: torch.Tensor, forward_batch: ForwardBatch
+        self,
+        indices: torch.Tensor,
+        forward_batch: ForwardBatch,
+        cp_shard_counts: Optional[Sequence[int]] = None,
     ) -> torch.Tensor:
         """Look up every DP rank's indices in the global DP buffer and reduce them."""
         rows = get_global_dp_buffer_len()
@@ -1866,7 +1926,12 @@ class EngramEmbedding(nn.Module):
             (rows, *indices.shape[1:]), dtype=indices.dtype, device=indices.device
         )
         # The MAX_LEN gather may zero its local input in place, hence the clone.
-        dp_gather_replicate(ids_global, indices.clone(), forward_batch)
+        dp_gather_replicate(
+            ids_global,
+            indices.clone(),
+            forward_batch,
+            cp_shard_counts=cp_shard_counts,
+        )
         if rows == 0:
             return self.new_rows(indices)
         values = self._owned_rows(ids_global).view(rows, -1)
@@ -1876,12 +1941,15 @@ class EngramEmbedding(nn.Module):
             device=values.device,
         )
         padding = forward_batch.dp_padding_mode
-        if (
-            padding is not None
-            and padding.is_max_len()
-            and self.tp_size == get_parallel().attn_dp_size
-            and rows == self.tp_size * local.shape[0]
-        ) or is_dp_gatherv_active():
+        if cp_shard_counts is None and (
+            (
+                padding is not None
+                and padding.is_max_len()
+                and self.tp_size == get_parallel().attn_dp_size
+                and rows == self.tp_size * local.shape[0]
+            )
+            or is_dp_gatherv_active()
+        ):
             if _is_hip and values.is_cuda:
                 dp_reduce_scatter_tensor(
                     local.view(torch.int32), values.view(torch.int32)
@@ -1889,7 +1957,12 @@ class EngramEmbedding(nn.Module):
             else:
                 dp_reduce_scatter_tensor(local, values)
         else:
-            dp_scatter(local, self._reduce_owned_rows(values), forward_batch)
+            dp_scatter(
+                local,
+                self._reduce_owned_rows(values),
+                forward_batch,
+                cp_shard_counts=cp_shard_counts,
+            )
         return local.view(*indices.shape, self.dim)
 
 
