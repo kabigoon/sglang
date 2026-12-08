@@ -295,22 +295,25 @@ run_bench() {
   local conc="$3"
   local num_p="$4"
   local out_file="$OUT_DIR/client_outputs/${cfg}__in${in_len}_C${conc}_N${num_p}.txt"
+  local model_path="/home/weights/DeepSeek-V4.1-Flash-1017-${VARIANT}"
   log "  [BENCH] $cfg | IN=$in_len OUT=1 C=$conc N=$num_p ..."
-  python3 -m sglang.bench_serving \
+  PYTHONPATH="${REPO_DIR}/python:${PYTHONPATH:-}" python3 -m sglang.benchmark.serving \
     --backend sglang \
     --host 127.0.0.1 \
     --port "$PORT" \
+    --model "$model_path" \
     --dataset-name generated-shared-prefix \
     --gsp-num-groups "$num_p" \
     --gsp-prompts-per-group 1 \
     --gsp-system-prompt-len "$in_len" \
-    --gsp-question-len 1 \
+    --gsp-question-len 0 \
     --gsp-output-len 1 \
     --num-prompts "$num_p" \
     --max-concurrency "$conc" \
     --request-rate 1000 \
-    --warmup-requests 1 \
-    2>&1 | tee "$out_file" | grep -E "Total input tokens|Mean TTFT|Median TTFT|P99 TTFT|Input token throughput|Request throughput|Prefix cache hit|Completed requests"
+    --warmup-requests 0 \
+    --cache-report \
+    2>&1 | tee "$out_file" | grep -E "Total input tokens|Mean TTFT|Median TTFT|P90 TTFT|P99 TTFT|Input token throughput|Request throughput|Prefix cache hit|Completed requests|Total token throughput"
 }
 
 run_config() {
