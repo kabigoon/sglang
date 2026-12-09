@@ -39,10 +39,12 @@ PP_SIZE=${PP_SIZE:-1}
 DP_SIZE=${DP_SIZE:-1}                         # 默认 DP=1, CP=16: 整机只存 1 份 990K 前缀 + 1M 冷启动极稳
 USE_CP=${USE_CP:-1}                           # DP=1 时必须开 CP (o_groups=8)
 CP_STRATEGY=${CP_STRATEGY:-interleave}        # deepseek_v4_hook.py:421 要求 DSV4.1+DSPARK+PD Prefill CP 必须用 interleave
-CHUNKED_PREFILL=${CHUNKED_PREFILL:-36864}     # 每 DP rank 36K: 10K 增量 1 步算完, 1M 冷启动分 28 步稳不 OOM
-MAX_PREFILL_TOKENS=${MAX_PREFILL_TOKENS:-36864}
-MEM_FRACTION=${MEM_FRACTION:-0.90}
-MAX_TOTAL_TOKENS=${MAX_TOTAL_TOKENS:-1600000} # 1.6M tokens (~12.5 GiB KV), 装 1M 共享前缀 + 高并发后缀 + 留足激活
+CHUNKED_PREFILL=${CHUNKED_PREFILL:-16384}     # 10K 增量 1 步算完; 相比 36K 可把 SWA cap 与激活显存都砍半
+MAX_PREFILL_TOKENS=${MAX_PREFILL_TOKENS:-16384}
+MAX_RUNNING_REQUESTS=${MAX_RUNNING_REQUESTS:-16}  # 对齐 PR #54661 A3; 避免默认 256 把 SWA pool cap 撑到 26GB
+SWA_PREFIX_TAILS=${SWA_PREFIX_TAILS:-2}       # 单前缀 (--prefix_num 1) 场景 2 个 tail 足够, 省出数 GB 给 1M full KV
+MEM_FRACTION=${MEM_FRACTION:-0.92}            # P 端无 CUDA Graph, 16K chunk 激活低, 0.92 可为 1M full KV 留足余量
+MAX_TOTAL_TOKENS=${MAX_TOTAL_TOKENS:-0}       # 0 = 让 configurator 把剩余预算全部分给 full KV (实测 ~1.25M-1.35M)
 MOE_BACKEND=${MOE_BACKEND:-ascend_ops}        # ascend_ops | deepep
 DEEPEP_MODE=${DEEPEP_MODE:-normal}
 DISABLE_OVERLAP=${DISABLE_OVERLAP:-0}         # 1 = --disable-overlap-schedule
@@ -275,6 +277,8 @@ exec python3 -m sglang.launch_server \
   --disaggregation-transfer-backend mooncake \
   --disaggregation-bootstrap-port "${BOOTSTRAP_PORT}" \
   --mem-fraction-static "${MEM_FRACTION}" \
+  --max-running-requests "${MAX_RUNNING_REQUESTS}" \
+  --swa-prefix-tails "${SWA_PREFIX_TAILS}" \
   --chunked-prefill-size "${CHUNKED_PREFILL}" \
   --max-prefill-tokens "${MAX_PREFILL_TOKENS}" \
   --kv-cache-dtype auto \

@@ -26,6 +26,8 @@ DP_SIZE=${DP_SIZE:-8}                         # 8 (attn_tp=2) | 16 (attn_tp=1)
 CHUNKED_PREFILL=${CHUNKED_PREFILL:-$((8192 * DP_SIZE))}  # 每 DP rank 8192
 MAX_PREFILL_TOKENS=${MAX_PREFILL_TOKENS:-16384}
 MEM_FRACTION=${MEM_FRACTION:-0.88}
+MAX_RUNNING_REQUESTS=${MAX_RUNNING_REQUESTS:-32}
+SWA_PREFIX_TAILS=${SWA_PREFIX_TAILS:-4}
 MAX_TOTAL_TOKENS=${MAX_TOTAL_TOKENS:-1500000} # 每 DP rank 1.5M tokens (~11.7 GiB KV)
 MOE_BACKEND=${MOE_BACKEND:-deepep}
 DEEPEP_MODE=${DEEPEP_MODE:-auto}              # Unified 需兼顾 prefill + decode -> auto
@@ -175,6 +177,8 @@ exec python3 -m sglang.launch_server \
   --attention-backend dsv4 \
   --watchdog-timeout 9000 \
   --mem-fraction-static "${MEM_FRACTION}" \
+  --max-running-requests "${MAX_RUNNING_REQUESTS}" \
+  --swa-prefix-tails "${SWA_PREFIX_TAILS}" \
   --chunked-prefill-size "${CHUNKED_PREFILL}" \
   --max-prefill-tokens "${MAX_PREFILL_TOKENS}" \
   --kv-cache-dtype auto \
