@@ -33,9 +33,12 @@ MODEL_PATH=${MODEL_PATH:-/home/weights/DeepSeek-V4.1-Flash-1017-w4a8}
 [ -d "$MODEL_PATH" ] || { echo "[ERROR] 权重目录不存在: $MODEL_PATH"; exit 2; }
 
 TP_SIZE=${TP_SIZE:-16}
-DP_SIZE=${DP_SIZE:-8}                         # Phase 1 先对齐 PR #54661 A3 (DP=8, attn_tp=2); Phase 2 对比 DP=16
+# 注意 conn.py:1795: DSV4.1 DSpark PD 要求 P/D 两端 attn_tp_size 相等!
+#   配对 A (默认): P(DP=1,CP=16 -> attn_tp=1) <-> D(DP=16 -> attn_tp=1)
+#   配对 B (对照): P(DP=8,CP=0  -> attn_tp=2) <-> D(DP=8  -> attn_tp=2)
+DP_SIZE=${DP_SIZE:-16}
 MEM_FRACTION=${MEM_FRACTION:-0.88}
-MAX_TOTAL_TOKENS=${MAX_TOTAL_TOKENS:-2200000} # 2.2M tok/rank (~6.6GB KV), 装 2 条独立 1M 且留足图捕获余量
+MAX_TOTAL_TOKENS=${MAX_TOTAL_TOKENS:-1500000} # 1.5M tok/rank (~4.6GB KV); DP=16(attn_tp=1) 下先留足图捕获余量, 跑通后再拉高
 MOE_BACKEND=${MOE_BACKEND:-deepep}            # deepep (low_latency) | ascend_ops
 DEEPEP_MODE=${DEEPEP_MODE:-low_latency}
 HCCL_BUFFSIZE=${HCCL_BUFFSIZE:-200}           # 普通 HCCL 域用 200MB 省出 ~2GB HBM; DeepEP LL 走 DEEPEP_HCCL_BUFFSIZE=576
@@ -48,7 +51,7 @@ DECODE_RADIX_PROMPT_ONLY=${DECODE_RADIX_PROMPT_ONLY:-1}
 
 # ---- Decode CUDA/NPU Graph & 1M 序列上限 ----
 DECODE_GRAPH=${DECODE_GRAPH:-1}
-DECODE_BS=${DECODE_BS:-"1 2 3 4 6 8"}
+DECODE_BS=${DECODE_BS:-"1 2 3 4"}
 GRAPH_MAX_SEQ=${GRAPH_MAX_SEQ:-1052672}       # 1,048,576 + 4096 (确保 1M+1K 命中 Decode 图)
 
 # ---- DSPARK 投机配置 (必须与 Prefill 端对齐!) ----
