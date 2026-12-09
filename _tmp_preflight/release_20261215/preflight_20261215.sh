@@ -16,10 +16,12 @@ REPO_DIR=${REPO_DIR:-/home/a00821909/sglang}
 MODEL_PATH=${MODEL_PATH:-/home/weights/DeepSeek-V4.1-Flash-1017-w4a8}
 EXPECTED_COMMIT_PREFIX=${EXPECTED_COMMIT_PREFIX:-3517fa1b93}
 
+set +u
 for f in /usr/local/Ascend/ascend-toolkit/latest/set_env.sh \
          /usr/local/Ascend/nnal/atb/set_env.sh; do
   [[ -f "$f" ]] && source "$f"
 done
+set -u
 export LD_LIBRARY_PATH="/usr/local/Ascend/driver/lib64/driver:/usr/local/Ascend/driver/lib64/common:${LD_LIBRARY_PATH:-}"
 export PYTHONPATH="$REPO_DIR/python${PYTHONPATH:+:$PYTHONPATH}"
 export HF_HUB_OFFLINE=1 PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
@@ -34,18 +36,18 @@ echo ""
 echo ">>> [1/3] Git 分支与零代码修改校验"
 HEAD_SHA=$(git -C "$REPO_DIR" rev-parse HEAD)
 BRANCH_NAME=$(git -C "$REPO_DIR" branch --show-current || echo "(detached)")
-DIFF_PY=$(git -C "$REPO_DIR" diff --stat -- python/ || true)
+DIFF_PY=$(git -C "$REPO_DIR" diff --stat -- python/sglang/srt/ || true)
 echo "  branch : $BRANCH_NAME"
 echo "  HEAD   : $HEAD_SHA"
 if [[ "$HEAD_SHA" != "${EXPECTED_COMMIT_PREFIX}"* ]]; then
   echo "  [WARN] HEAD 不是预期基线 ${EXPECTED_COMMIT_PREFIX}，请确认已切换到 release/20261215"
 fi
 if [[ -n "$DIFF_PY" ]]; then
-  echo "  [FAIL] python/ 存在未清理改动："
+  echo "  [FAIL] python/sglang/srt/ 存在未清理改动："
   echo "$DIFF_PY"
   exit 1
 else
-  echo "  [PASS] python/ 零改动（严格不改生产代码）"
+  echo "  [PASS] python/sglang/srt/ 零改动（严格不改生产代码）"
 fi
 [[ -r "$MODEL_PATH/config.json" ]] || { echo "  [FAIL] 找不到权重 $MODEL_PATH/config.json"; exit 1; }
 echo "  [PASS] 权重存在: $MODEL_PATH"

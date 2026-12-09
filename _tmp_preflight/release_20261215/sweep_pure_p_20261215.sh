@@ -62,10 +62,12 @@ OUT_DIR=${OUT_DIR:-/tmp/sweep_pure_p_20261215_${TS}}
 
 if [[ "$DRY_RUN" != "1" ]]; then
   mkdir -p "$OUT_DIR/16k/client_outputs" "$OUT_DIR/64k/client_outputs" "$OUT_DIR/formal"
+  set +u
   for f in /usr/local/Ascend/ascend-toolkit/latest/set_env.sh \
            /usr/local/Ascend/nnal/atb/set_env.sh; do
     [[ -f "$f" ]] && source "$f"
   done
+  set -u
   unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY SGLANG_IS_IN_CI
   export PYTHONPATH="$REPO_DIR/python${PYTHONPATH:+:$PYTHONPATH}"
   export HF_HUB_OFFLINE=1 PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
