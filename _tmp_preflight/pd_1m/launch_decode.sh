@@ -35,7 +35,7 @@ MODEL_PATH=${MODEL_PATH:-/home/weights/DeepSeek-V4.1-Flash-1017-w4a8}
 TP_SIZE=${TP_SIZE:-16}
 DP_SIZE=${DP_SIZE:-8}                         # Phase 1 先对齐 PR #54661 A3 (DP=8, attn_tp=2); Phase 2 对比 DP=16
 MEM_FRACTION=${MEM_FRACTION:-0.88}
-MAX_TOTAL_TOKENS=${MAX_TOTAL_TOKENS:-1500000} # 每 die 1.5M tokens (~11.7 GiB KV), 装 990K 前缀 + 高并发后缀
+MAX_TOTAL_TOKENS=${MAX_TOTAL_TOKENS:-0}       # 0 = 自动拉满 (实测 3200B/tok -> 每 1M 仅 3GB, 每 rank 可装 ~2.8M-3.5M!)
 MOE_BACKEND=${MOE_BACKEND:-deepep}            # deepep (low_latency) | ascend_ops
 DEEPEP_MODE=${DEEPEP_MODE:-low_latency}
 HCCL_BUFFSIZE=${HCCL_BUFFSIZE:-640}           # DeepEP LL >=544MB; 640MB 留余量且不易图捕获 OOM
