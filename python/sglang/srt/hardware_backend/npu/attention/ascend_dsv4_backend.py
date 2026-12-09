@@ -5,7 +5,6 @@ import functools
 import logging
 import math
 from contextlib import contextmanager
-from copy import copy
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Optional
 
@@ -4706,7 +4705,7 @@ class DeepseekV4AscendAttnBackend(
         tail_lens_cpu: list[int],
         tail_start_lens: list[int],
     ) -> ForwardBatch:
-        view = copy(forward_batch)
+        view = copy.copy(forward_batch)
         view.positions = positions
         view.out_cache_loc = out_cache_loc
         view.extend_seq_lens = torch.tensor(
