@@ -33,8 +33,8 @@ MODEL_PATH=${MODEL_PATH:-/home/weights/DeepSeek-V4.1-Flash-1017-w4a8}
 [ -d "$MODEL_PATH" ] || { echo "[ERROR] 权重目录不存在: $MODEL_PATH"; exit 2; }
 
 TP_SIZE=${TP_SIZE:-16}
-DP_SIZE=${DP_SIZE:-16}                        # 默认 DP=16 最大化并发; 后续可对比 DP=8 (attn_tp=2)
-MEM_FRACTION=${MEM_FRACTION:-0.90}
+DP_SIZE=${DP_SIZE:-8}                         # Phase 1 先对齐 PR #54661 A3 (DP=8, attn_tp=2); Phase 2 对比 DP=16
+MEM_FRACTION=${MEM_FRACTION:-0.88}
 MAX_TOTAL_TOKENS=${MAX_TOTAL_TOKENS:-1500000} # 每 die 1.5M tokens (~11.7 GiB KV), 装 990K 前缀 + 高并发后缀
 MOE_BACKEND=${MOE_BACKEND:-deepep}            # deepep (low_latency) | ascend_ops
 DEEPEP_MODE=${DEEPEP_MODE:-low_latency}
@@ -52,6 +52,7 @@ GRAPH_MAX_SEQ=${GRAPH_MAX_SEQ:-1052672}       # 1,048,576 + 4096 (确保 1M+1K �
 # ---- DSPARK 投机配置 (必须与 Prefill 端对齐!) ----
 DISABLE_SPEC=${DISABLE_SPEC:-0}
 DSPARK_BLOCK_SIZE=${DSPARK_BLOCK_SIZE:-5}
+DRAFT_QUANT=${DRAFT_QUANT:-modelslim}         # 对齐 PR #54661 A3: 显式指定 modelslim 防止 draft 回退 BF16 吃显存; 设 none 关闭
 FORCE_DRAFT_NON_QUANT=${FORCE_DRAFT_NON_QUANT:-0}
 
 # ---- MemFabric / Mooncake 传输配置 ----
@@ -79,6 +80,7 @@ echo "  MF_PROTOCOL       : $MF_PROTOCOL (timeout=${MF_TRANSFER_TIMEOUT}ms, all_
 echo "=============================================================="
 
 unset https_proxy http_proxy HTTPS_PROXY HTTP_PROXY all_proxy ALL_PROXY ASCEND_LAUNCH_BLOCKING
+unset HCCL_IF_IP HCCL_SOCKET_FAMILY RANK_TABLE_FILE 2>/dev/null || true
 
 if [ "${SKIP_PKILL:-0}" != "1" ]; then
   pkill -9 -f "sglang\.launch_server" 2>/dev/null || true
@@ -143,11 +145,11 @@ export INF_NAN_MODE_FORCE_DISABLE=1
 export HCCL_BUFFSIZE="$HCCL_BUFFSIZE"
 export HCCL_IF_BASE_PORT=${HCCL_IF_BASE_PORT:-61000}
 export HCCL_OP_EXPANSION_MODE=${HCCL_OP_EXPANSION_MODE:-AIV}
-export HCCL_SOCKET_IFNAME=lo
-export GLOO_SOCKET_IFNAME=lo
+export HCCL_SOCKET_IFNAME=${HCCL_IFNAME:-lo}
+export GLOO_SOCKET_IFNAME=${GLOO_IFNAME:-lo}
 
-export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=${SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK:-128}
-export DEEPEP_HCCL_BUFFSIZE=${DEEPEP_HCCL_BUFFSIZE:-2600}
+export SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK=${SGLANG_DEEPEP_NUM_MAX_DISPATCH_TOKENS_PER_RANK:-64}
+export DEEPEP_HCCL_BUFFSIZE=${DEEPEP_HCCL_BUFFSIZE:-256}
 export DEEPEP_NORMAL_COMBINE_ENABLE_LONG_SEQ=1
 export DEEPEP_NORMAL_LONG_SEQ_ROUND=16
 export DEEPEP_NORMAL_LONG_SEQ_PER_ROUND_TOKENS=${DEEPEP_NORMAL_LONG_SEQ_PER_ROUND_TOKENS:-2048}
@@ -177,6 +179,7 @@ export SGLANG_ENABLE_SPEC_V2=1
 export SGLANG_ENABLE_OVERLAP_PLAN_STREAM=1
 export USE_NPU_MOE_GATING_TOP_K=1
 export SGLANG_RAGGED_VERIFY_MODE=static
+export SGLANG_DSPARK_NVLINK_VOCAB_GATHER=0
 export SGLANG_DSPARK_ENABLE_MULTI_STREAM=0
 export SGLANG_ENABLE_TP_MEMORY_INBALANCE_CHECK=0
 export SGLANG_ENABLE_WAR_BARRIER=1
@@ -210,6 +213,7 @@ if [ "$DISABLE_SPEC" != "1" ]; then
     --speculative-draft-kv-cache-dtype bf16
     --speculative-dspark-block-size "$DSPARK_BLOCK_SIZE"
   )
+  [ "$DRAFT_QUANT" != "none" ] && SPEC_ARGS+=(--speculative-draft-model-quantization "$DRAFT_QUANT")
 fi
 
 GRAPH_ARGS=()
@@ -243,7 +247,6 @@ exec python3 -m sglang.launch_server \
   --watchdog-timeout 9000 \
   --disaggregation-mode decode \
   --disaggregation-transfer-backend mooncake \
-  --disaggregation-bootstrap-port "${BOOTSTRAP_PORT}" \
   --mem-fraction-static "${MEM_FRACTION}" \
   --kv-cache-dtype auto \
   --enable-metrics \

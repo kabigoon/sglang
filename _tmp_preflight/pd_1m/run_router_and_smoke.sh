@@ -39,7 +39,7 @@ SYS_LEN_1M=${SYS_LEN_1M:-990000}
 Q_LEN_1M=${Q_LEN_1M:-10000}
 OUT_LEN_1M=${OUT_LEN_1M:-1024}
 SEED=${SEED:-42}
-D_DP=${D_DP:-16}                     # Decode 端 DP 数: warmup 发 D_DP 条把全部 Decode DP rank 打热
+D_DP=${D_DP:-8}                      # Decode 端 DP 数 (Phase 1 默认 8, 切 DP=16 时传 D_DP=16)
 CONC_LIST=${CONC_LIST:-"4 8 16"}
 REQ_MULT=${REQ_MULT:-2}              # 每个并发点测 max(C*REQ_MULT, 8) 条正式请求
 
@@ -123,16 +123,21 @@ ensure_router() {
     exit 1
   fi
 
-  log "拉起 sgl-router (:${ROUTER_PORT}) -> P=http://${PREFILL_IP}:${PREFILL_PORT} (bs=${BOOTSTRAP_PORT}), D=http://${DECODE_IP}:${DECODE_PORT}..."
+  log "拉起 sgl-router (:${ROUTER_PORT}) -> P=http://${PREFILL_IP}:${PREFILL_PORT}, D=http://${DECODE_IP}:${DECODE_PORT}..."
   local help_txt
   help_txt=$("$ROUTER_BIN" --help 2>&1 || true)
   local cmd=("$ROUTER_BIN" --host 0.0.0.0 --port "$ROUTER_PORT")
-  if echo "$help_txt" | grep -q -- "--pd-disaggregation"; then
+  if echo "$help_txt" | grep -q -- "--worker-urls"; then
+    # 新版 sgl-router (对齐 PR #54661): 自动内省 /server_info 识别 prefill/decode
+    cmd+=(--model-id "$SERVED_MODEL_NAME"
+          --no-tokenizer
+          --worker-urls "http://${PREFILL_IP}:${PREFILL_PORT}" "http://${DECODE_IP}:${DECODE_PORT}")
+  elif echo "$help_txt" | grep -q -- "--pd-disaggregation"; then
     cmd+=(--pd-disaggregation
           --prefill "http://${PREFILL_IP}:${PREFILL_PORT}" "${BOOTSTRAP_PORT}"
           --decode "http://${DECODE_IP}:${DECODE_PORT}")
   else
-    log "⚠️ sgl-router --help 未包含 --pd-disaggregation，打印 --help 供检查："
+    log "⚠️ sgl-router --help 既无 --worker-urls 也无 --pd-disaggregation，打印 --help 供检查："
     echo "$help_txt" | head -60
     exit 1
   fi
