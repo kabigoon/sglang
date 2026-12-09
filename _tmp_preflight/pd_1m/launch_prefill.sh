@@ -38,7 +38,7 @@ TP_SIZE=${TP_SIZE:-16}
 PP_SIZE=${PP_SIZE:-1}
 DP_SIZE=${DP_SIZE:-1}                         # 默认 DP=1, CP=16: 整机只存 1 份 990K 前缀 + 1M 冷启动极稳
 USE_CP=${USE_CP:-1}                           # DP=1 时必须开 CP (o_groups=8)
-CP_STRATEGY=${CP_STRATEGY:-zigzag}
+CP_STRATEGY=${CP_STRATEGY:-interleave}        # deepseek_v4_hook.py:421 要求 DSV4.1+DSPARK+PD Prefill CP 必须用 interleave
 CHUNKED_PREFILL=${CHUNKED_PREFILL:-36864}     # 每 DP rank 36K: 10K 增量 1 步算完, 1M 冷启动分 28 步稳不 OOM
 MAX_PREFILL_TOKENS=${MAX_PREFILL_TOKENS:-36864}
 MEM_FRACTION=${MEM_FRACTION:-0.90}
