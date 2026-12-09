@@ -40,8 +40,10 @@ MOE_BACKEND=${MOE_BACKEND:-deepep}            # deepep (low_latency) | ascend_op
 DEEPEP_MODE=${DEEPEP_MODE:-low_latency}
 HCCL_BUFFSIZE=${HCCL_BUFFSIZE:-640}           # DeepEP LL >=544MB; 640MB 留余量且不易图捕获 OOM
 
-# ---- Decode Radix Cache (1M 99% 核心杀手锏: 显存降 8x + P->D 传输降 100x) ----
-DECODE_RADIX_CACHE=${DECODE_RADIX_CACHE:-1}
+# ---- Decode Radix Cache ----
+# 注意: 当前 kv_cache_builder.py:401 限制 DSV4 必须走 CUDA unified_kv_triton 才允许开 Decode Radix Cache;
+# Phase 1 先默认设为 0 跑通链路, 后续评估在 NPU DSV4.1 上解锁它以突破单 rank 1.5M KV 的 bs=1 并发上限
+DECODE_RADIX_CACHE=${DECODE_RADIX_CACHE:-0}
 DECODE_RADIX_PROMPT_ONLY=${DECODE_RADIX_PROMPT_ONLY:-1}
 
 # ---- Decode CUDA/NPU Graph & 1M 序列上限 ----
