@@ -1,0 +1,467 @@
+=== 1. Model Config (DSV4.1 & Engram) ===
+  engram_rotation_config: {"value_projection_rotated": true, "value_basis": "quarot_global", "key_and_gate_basis": "original", "runtime_delta_rotation": false}
+  architectures: ["DeepseekV41ForCausalLM"]
+
+=== 2. Profiler Output Files & Metadata ===
+  root_dir: /tmp/localhost.localdomain_442509_20261208023345346_ascend_pt
+  out_dir : /tmp/localhost.localdomain_442509_20261208023345346_ascend_pt/ASCEND_PROFILER_OUTPUT
+  analyse.done                                  0.0 KB
+  analysis.db                                 212.0 KB
+  api_statistic.csv                            12.4 KB
+  ascend_pytorch_profiler_0.db              43880.0 KB
+  communication.json                         1362.0 KB
+  communication_matrix.json                     9.8 KB
+  kernel_details.csv                         4154.8 KB
+  op_statistic.csv                              6.0 KB
+  operator_details.csv                       9183.0 KB
+  step_trace_time.csv                           0.3 KB
+  task_time.csv                              6358.2 KB
+  trace_view.json                          156700.5 KB
+
+  -- profiler_info_0.json --
+  {
+    "config": {
+      "common_config": {
+        "activities": [
+          "ProfilerActivity.CPU",
+          "ProfilerActivity.NPU"
+        ],
+        "schedule": {},
+        "record_shapes": true,
+        "profile_memory": false,
+        "with_stack": false,
+        "with_flops": false,
+        "with_modules": false
+      },
+      "experimental_config": {
+        "_profiler_level": "Level1",
+        "_aic_metrics": "ACL_AICORE_PIPE_UTILIZATION",
+        "_l2_cache": false,
+        "_msprof_tx": false,
+        "_mstx": false,
+        "_data_simplification": true,
+        "record_op_args": false,
+        "_export_type": [
+          "text"
+        ],
+        "_host_sys": [],
+        "_op_attr": false,
+        "_gc_detect_threshold": null,
+        "_mstx_domain_include": [],
+        "_mstx_domain_exclude": [],
+        "_sys_io": false,
+        "_sys_interconnection": false
+      }
+    },
+    "start_info": {
+
+  -- step_trace_time.csv (first 25 lines) --
+  Device_id,Step,Computing,Communication(Not Overlapped),Overlapped,Communication,Free,Stage,Bubble,Communication(Not Overlapped and Exclude Receive),Preparing
+  0,,4353857.462000003,2979506.187999998,3051.554000000935,2982557.741999999,1438705.1359999813,8772068.75,0,2979506.187999998,2156.5
+
+=== 3. Collective Communication Summary (communication.json) ===
+  total comm entries: 1221 (showing top 35 by elapse)
+  step/collective/Total Op Info                        elapse=2982.558ms transit=161.365ms wait=206.317ms sync=108.747ms | HCCS:18298.87MB@0.0GB/s SDMA:36597.71MB@0.0GB/s SIO:18298.84MB@0.0GB/s
+  step/collective/hcom_allGather__503_721_1@5862276106100383503 elapse=150.390ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_667_1@5862276106100383503 elapse=121.718ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_793_1@5862276106100383503 elapse= 78.701ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_761_1@5862276106100383503 elapse= 78.234ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_777_1@5862276106100383503 elapse= 77.695ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_809_1@5862276106100383503 elapse= 76.996ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_745_1@5862276106100383503 elapse= 76.862ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_695_1@5862276106100383503 elapse= 52.734ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_671_1@5862276106100383503 elapse= 50.447ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_687_1@5862276106100383503 elapse= 42.947ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_765_1@5862276106100383503 elapse= 41.881ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_773_1@5862276106100383503 elapse= 40.909ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_675_1@5862276106100383503 elapse= 39.012ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_797_1@5862276106100383503 elapse= 37.813ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_707_1@5862276106100383503 elapse= 37.722ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_725_1@5862276106100383503 elapse= 37.566ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_733_1@5862276106100383503 elapse= 37.308ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_785_1@5862276106100383503 elapse= 37.201ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_789_1@5862276106100383503 elapse= 37.153ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_691_1@5862276106100383503 elapse= 37.139ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_683_1@5862276106100383503 elapse= 37.118ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allReduce__503_666_1@5862276106100383503 elapse= 37.091ms transit=  1.875ms wait= 35.216ms sync= 33.563ms | HCCS:184.04MB@96.6GB/s SDMA:368.09MB@99.1GB/s SIO:184.04MB@101.7GB/s
+  step/collective/hcom_allGather__503_813_1@5862276106100383503 elapse= 36.956ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_753_1@5862276106100383503 elapse= 36.920ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_757_1@5862276106100383503 elapse= 36.905ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_729_1@5862276106100383503 elapse= 36.891ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_737_1@5862276106100383503 elapse= 36.807ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_817_1@5862276106100383503 elapse= 36.791ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_679_1@5862276106100383503 elapse= 36.741ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_821_1@5862276106100383503 elapse= 36.716ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_741_1@5862276106100383503 elapse= 36.585ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_715_1@5862276106100383503 elapse= 36.577ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_781_1@5862276106100383503 elapse= 36.557ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+  step/collective/hcom_allGather__503_711_1@5862276106100383503 elapse= 36.298ms transit=  0.000ms wait=  0.000ms sync=  0.000ms | 
+
+=== 4. op_statistic.csv (top 40 of 92) ===
+  Device_id=0 | OP Type=SparseFlashMla | Core Type=MIX_AIC | Count=80 | Total Time(us)=1175528.363 | Min Time(us)=422.988 | Avg Time(us)=14694.105 | Max Time(us)=15576.071 | Ratio(%)=26.45
+  Device_id=0 | OP Type=MhcPost | Core Type=AI_VECTOR_CORE | Count=160 | Total Time(us)=464803.464 | Min Time(us)=2855.517 | Avg Time(us)=2905.022 | Max Time(us)=2964.359 | Ratio(%)=10.458
+  Device_id=0 | OP Type=MatMulV3 | Core Type=AI_CORE | Count=168 | Total Time(us)=437933.856 | Min Time(us)=714.714 | Avg Time(us)=2606.749 | Max Time(us)=52095.541 | Ratio(%)=9.854
+  Device_id=0 | OP Type=MhcPreSinkhornV2 | Core Type=MIX_AIC | Count=160 | Total Time(us)=332164.183 | Min Time(us)=1946.258 | Avg Time(us)=2076.026 | Max Time(us)=2125.342 | Ratio(%)=7.474
+  Device_id=0 | OP Type=SparseLightningIndexer | Core Type=MIX_AIC | Count=8 | Total Time(us)=320859.852 | Min Time(us)=40104.301 | Avg Time(us)=40107.482 | Max Time(us)=40111.122 | Ratio(%)=7.22
+  Device_id=0 | OP Type=LeftShift | Core Type=AI_CPU | Count=6 | Total Time(us)=278344.641 | Min Time(us)=30616.632 | Avg Time(us)=46390.774 | Max Time(us)=62405.667 | Ratio(%)=6.263
+  Device_id=0 | OP Type=Index | Core Type=AI_VECTOR_CORE | Count=118 | Total Time(us)=184618.208 | Min Time(us)=5.96 | Avg Time(us)=1564.561 | Max Time(us)=16063.801 | Ratio(%)=4.154
+  Device_id=0 | OP Type=SglGroupedMatmulSwigluQuant | Core Type=MIX_AIC | Count=120 | Total Time(us)=146716.386 | Min Time(us)=200.044 | Avg Time(us)=1222.637 | Max Time(us)=4329.526 | Ratio(%)=3.301
+  Device_id=0 | OP Type=LightningIndexerV2 | Core Type=MIX_AIC | Count=8 | Total Time(us)=136803.534 | Min Time(us)=10245.745 | Avg Time(us)=17100.442 | Max Time(us)=37637.292 | Ratio(%)=3.078
+  Device_id=0 | OP Type=GroupedMatmul | Core Type=MIX_AIC | Count=120 | Total Time(us)=91424.747 | Min Time(us)=130.542 | Avg Time(us)=761.873 | Max Time(us)=3177.944 | Ratio(%)=2.057
+  Device_id=0 | OP Type=QuantBatchMatmulV3 | Core Type=MIX_AIC | Count=256 | Total Time(us)=90471.721 | Min Time(us)=201.664 | Avg Time(us)=353.405 | Max Time(us)=526.151 | Ratio(%)=2.036
+  Device_id=0 | OP Type=RmsNorm | Core Type=AI_VECTOR_CORE | Count=330 | Total Time(us)=78495.454 | Min Time(us)=29.261 | Avg Time(us)=237.865 | Max Time(us)=420.848 | Ratio(%)=1.766
+  Device_id=0 | OP Type=MatMulV2 | Core Type=AI_CORE | Count=188 | Total Time(us)=60879.338 | Min Time(us)=12.86 | Avg Time(us)=323.826 | Max Time(us)=614.332 | Ratio(%)=1.37
+  Device_id=0 | OP Type=MaskedFill | Core Type=AI_VECTOR_CORE | Count=176 | Total Time(us)=58737.411 | Min Time(us)=3.481 | Avg Time(us)=333.735 | Max Time(us)=784.775 | Ratio(%)=1.322
+  Device_id=0 | OP Type=BatchMatMulV2 | Core Type=AI_CORE | Count=80 | Total Time(us)=48088.641 | Min Time(us)=596.912 | Avg Time(us)=601.108 | Max Time(us)=604.772 | Ratio(%)=1.082
+  Device_id=0 | OP Type=TensorMove | Core Type=AI_VECTOR_CORE | Count=748 | Total Time(us)=47260.286 | Min Time(us)=6.74 | Avg Time(us)=63.182 | Max Time(us)=322.666 | Ratio(%)=1.063
+  Device_id=0 | OP Type=allreduceAicpuKernel | Core Type=AI_CPU | Count=86 | Total Time(us)=47074.221 | Min Time(us)=403.348 | Avg Time(us)=547.375 | Max Time(us)=1321.126 | Ratio(%)=1.059
+  Device_id=0 | OP Type=ScatterUpdate | Core Type=AI_VECTOR_CORE | Count=98 | Total Time(us)=44830.273 | Min Time(us)=18.38 | Avg Time(us)=457.452 | Max Time(us)=516.91 | Ratio(%)=1.009
+  Device_id=0 | OP Type=Mul | Core Type=AI_VECTOR_CORE | Count=136 | Total Time(us)=36821.623 | Min Time(us)=1.86 | Avg Time(us)=270.747 | Max Time(us)=3699.974 | Ratio(%)=0.829
+  Device_id=0 | OP Type=Cast | Core Type=AI_VECTOR_CORE | Count=912 | Total Time(us)=30513.572 | Min Time(us)=1.08 | Avg Time(us)=33.458 | Max Time(us)=1774.615 | Ratio(%)=0.687
+  Device_id=0 | OP Type=MoeInitRoutingV3 | Core Type=MIX_AIV | Count=200 | Total Time(us)=27360.053 | Min Time(us)=19.72 | Avg Time(us)=136.8 | Max Time(us)=440.089 | Ratio(%)=0.616
+  Device_id=0 | OP Type=MoeFinalizeRoutingV2 | Core Type=AI_VECTOR_CORE | Count=200 | Total Time(us)=25988.368 | Min Time(us)=14.64 | Avg Time(us)=129.942 | Max Time(us)=513.15 | Ratio(%)=0.585
+  Device_id=0 | OP Type=InplacePartialRotaryMul | Core Type=AI_VECTOR_CORE | Count=272 | Total Time(us)=25191.756 | Min Time(us)=15.86 | Avg Time(us)=92.617 | Max Time(us)=260.625 | Ratio(%)=0.567
+  Device_id=0 | OP Type=SelectV2 | Core Type=AI_VECTOR_CORE | Count=116 | Total Time(us)=24265.105 | Min Time(us)=1.98 | Avg Time(us)=209.182 | Max Time(us)=4371.428 | Ratio(%)=0.546
+  Device_id=0 | OP Type=ConcatD | Core Type=AI_VECTOR_CORE | Count=88 | Total Time(us)=23170.762 | Min Time(us)=1.92 | Avg Time(us)=263.304 | Max Time(us)=294.746 | Ratio(%)=0.521
+  Device_id=0 | OP Type=allgatherAicpuKernel | Core Type=AI_CPU | Count=80 | Total Time(us)=21168.743 | Min Time(us)=199.104 | Avg Time(us)=264.609 | Max Time(us)=509.89 | Ratio(%)=0.476
+  Device_id=0 | OP Type=Add | Core Type=AI_VECTOR_CORE | Count=106 | Total Time(us)=18141.627 | Min Time(us)=2.481 | Avg Time(us)=171.147 | Max Time(us)=3558.032 | Ratio(%)=0.408
+  Device_id=0 | OP Type=Pows | Core Type=AI_VECTOR_CORE | Count=16 | Total Time(us)=17313.766 | Min Time(us)=15.301 | Avg Time(us)=1082.11 | Max Time(us)=2164.223 | Ratio(%)=0.39
+  Device_id=0 | OP Type=SparseFlashMlaMetadata | Core Type=AI_CPU | Count=6 | Total Time(us)=16841.357 | Min Time(us)=236.945 | Avg Time(us)=2806.893 | Max Time(us)=4155.643 | Ratio(%)=0.379
+  Device_id=0 | OP Type=DynamicQuant | Core Type=AI_VECTOR_CORE | Count=256 | Total Time(us)=15603.553 | Min Time(us)=23.581 | Avg Time(us)=60.951 | Max Time(us)=83.861 | Ratio(%)=0.351
+  Device_id=0 | OP Type=MoeGatingTopK | Core Type=AI_VECTOR_CORE | Count=80 | Total Time(us)=12421.992 | Min Time(us)=149.303 | Avg Time(us)=155.275 | Max Time(us)=160.683 | Ratio(%)=0.28
+  Device_id=0 | OP Type=alloc_extend_kernel | Core Type=AI_VECTOR_CORE | Count=4 | Total Time(us)=9781.936 | Min Time(us)=2444.529 | Avg Time(us)=2445.484 | Max Time(us)=2446.889 | Ratio(%)=0.22
+  Device_id=0 | OP Type=ReduceMean | Core Type=MIX_AIV | Count=16 | Total Time(us)=9388.228 | Min Time(us)=13.62 | Avg Time(us)=586.764 | Max Time(us)=1163.643 | Ratio(%)=0.211
+  Device_id=0 | OP Type=CompressorV2 | Core Type=MIX_AIC | Count=6 | Total Time(us)=8117.902 | Min Time(us)=1339.386 | Avg Time(us)=1352.984 | Max Time(us)=1362.808 | Ratio(%)=0.183
+  Device_id=0 | OP Type=Cumsum | Core Type=AI_CPU | Count=129 | Total Time(us)=7696.572 | Min Time(us)=33.68 | Avg Time(us)=59.663 | Max Time(us)=175.924 | Ratio(%)=0.173
+  Device_id=0 | OP Type=ReduceSum | Core Type=MIX_AIV | Count=486 | Total Time(us)=7408.834 | Min Time(us)=4.04 | Avg Time(us)=15.245 | Max Time(us)=1132.783 | Ratio(%)=0.167
+  Device_id=0 | OP Type=Slice | Core Type=AI_VECTOR_CORE | Count=396 | Total Time(us)=6788.32 | Min Time(us)=1.42 | Avg Time(us)=17.142 | Max Time(us)=1097.382 | Ratio(%)=0.153
+  Device_id=0 | OP Type=RepeatInterleave | Core Type=AI_VECTOR_CORE | Count=122 | Total Time(us)=6267.821 | Min Time(us)=16.02 | Avg Time(us)=51.376 | Max Time(us)=2178.484 | Ratio(%)=0.141
+  Device_id=0 | OP Type=MemSet | Core Type=AI_VECTOR_CORE | Count=646 | Total Time(us)=4903.248 | Min Time(us)=6.04 | Avg Time(us)=7.59 | Max Time(us)=12.721 | Ratio(%)=0.11
+  Device_id=0 | OP Type=HistogramV2 | Core Type=AI_VECTOR_CORE | Count=80 | Total Time(us)=3915.298 | Min Time(us)=47.701 | Avg Time(us)=48.941 | Max Time(us)=50.361 | Ratio(%)=0.088
+
+=== 5. kernel_details.csv Analysis (rows=13176) ===
+  columns: Device_id, Model ID, Task ID, Stream ID, Name, Type, OP State, Accelerator Core, Start Time(us), Duration(us), Wait Time(us), Block Num, Mix Block Num, HF32 Eligible, Input Shapes, Input Data Types, Input Formats, Output Shapes, Output Data Types, Output Formats, Context ID, aicore_time(us), aic_total_cycles, aic_mac_time(us), aic_mac_ratio, aic_scalar_time(us), aic_scalar_ratio, aic_mte1_time(us), aic_mte1_ratio, aic_mte2_time(us), aic_mte2_ratio, aic_fixpipe_time(us), aic_fixpipe_ratio, aic_icache_miss_rate, aiv_time(us), aiv_total_cycles, aiv_vec_time(us), aiv_vec_ratio, aiv_scalar_time(us), aiv_scalar_ratio, aiv_mte2_time(us), aiv_mte2_ratio, aiv_mte3_time(us), aiv_mte3_ratio, aiv_icache_miss_rate, cube_utilization(%)
+  total kernel sum: 10008.10 ms | wall span: 8772.07 ms | busy ratio: 114.1%
+
+  -- 5.1 Breakdown by Task Type --
+    COMMUNICATION     : count=  2268, sum= 5563.82 ms (55.59%)
+    MIX_AIC           : count=   758, sum= 2302.09 ms (23.00%)
+    AI_VECTOR_CORE    : count=  8115, sum= 1170.56 ms (11.70%)
+    AI_CORE           : count=   436, sum=  546.90 ms ( 5.46%)
+    AI_CPU            : count=   325, sum=  377.12 ms ( 3.77%)
+    MIX_AIV           : count=  1274, sum=   47.61 ms ( 0.48%)
+
+  -- 5.2 Top 45 (TaskType, OpType) by Duration --
+    [COMMUNICATION ] hcom_allGather_                           : count= 1456, sum= 4046.05 ms (40.43%), avg=  2778.9 us
+    [COMMUNICATION ] hcom_alltoallv_                           : count=  720, sum= 1197.42 ms (11.96%), avg=  1663.1 us
+    [MIX_AIC       ] SparseFlashMla                            : count=   80, sum= 1175.53 ms (11.75%), avg= 14694.1 us
+    [AI_VECTOR_CORE] MhcPost                                   : count=  160, sum=  464.80 ms ( 4.64%), avg=  2905.0 us
+    [AI_CORE       ] MatMulV3                                  : count=  168, sum=  437.93 ms ( 4.38%), avg=  2606.7 us
+    [MIX_AIC       ] MhcPreSinkhornV2                          : count=  160, sum=  332.16 ms ( 3.32%), avg=  2076.0 us
+    [MIX_AIC       ] SparseLightningIndexer                    : count=    8, sum=  320.86 ms ( 3.21%), avg= 40107.5 us
+    [COMMUNICATION ] hcom_allReduce_                           : count=   92, sum=  320.36 ms ( 3.20%), avg=  3482.1 us
+    [AI_CPU        ] LeftShift                                 : count=    6, sum=  278.34 ms ( 2.78%), avg= 46390.8 us
+    [AI_VECTOR_CORE] Index                                     : count=  118, sum=  184.62 ms ( 1.84%), avg=  1564.6 us
+    [MIX_AIC       ] SglGroupedMatmulSwigluQuant               : count=  120, sum=  146.72 ms ( 1.47%), avg=  1222.6 us
+    [MIX_AIC       ] LightningIndexerV2                        : count=    8, sum=  136.80 ms ( 1.37%), avg= 17100.4 us
+    [MIX_AIC       ] GroupedMatmul                             : count=  120, sum=   91.42 ms ( 0.91%), avg=   761.9 us
+    [MIX_AIC       ] QuantBatchMatmulV3                        : count=  256, sum=   90.47 ms ( 0.90%), avg=   353.4 us
+    [AI_VECTOR_CORE] RmsNorm                                   : count=  330, sum=   78.50 ms ( 0.78%), avg=   237.9 us
+    [AI_CORE       ] MatMulV2                                  : count=  188, sum=   60.88 ms ( 0.61%), avg=   323.8 us
+    [AI_VECTOR_CORE] MaskedFill                                : count=  176, sum=   58.74 ms ( 0.59%), avg=   333.7 us
+    [AI_CORE       ] BatchMatMulV2                             : count=   80, sum=   48.09 ms ( 0.48%), avg=   601.1 us
+    [AI_VECTOR_CORE] TensorMove                                : count=  748, sum=   47.26 ms ( 0.47%), avg=    63.2 us
+    [AI_CPU        ] allreduceAicpuKernel                      : count=   86, sum=   47.07 ms ( 0.47%), avg=   547.4 us
+    [AI_VECTOR_CORE] ScatterUpdate                             : count=   98, sum=   44.83 ms ( 0.45%), avg=   457.5 us
+    [AI_VECTOR_CORE] Mul                                       : count=  136, sum=   36.82 ms ( 0.37%), avg=   270.7 us
+    [AI_VECTOR_CORE] Cast                                      : count=  912, sum=   30.51 ms ( 0.30%), avg=    33.5 us
+    [MIX_AIV       ] MoeInitRoutingV3                          : count=  200, sum=   27.36 ms ( 0.27%), avg=   136.8 us
+    [AI_VECTOR_CORE] MoeFinalizeRoutingV2                      : count=  200, sum=   25.99 ms ( 0.26%), avg=   129.9 us
+    [AI_VECTOR_CORE] InplacePartialRotaryMul                   : count=  272, sum=   25.19 ms ( 0.25%), avg=    92.6 us
+    [AI_VECTOR_CORE] SelectV2                                  : count=  116, sum=   24.27 ms ( 0.24%), avg=   209.2 us
+    [AI_VECTOR_CORE] ConcatD                                   : count=   88, sum=   23.17 ms ( 0.23%), avg=   263.3 us
+    [AI_CPU        ] allgatherAicpuKernel                      : count=   80, sum=   21.17 ms ( 0.21%), avg=   264.6 us
+    [AI_VECTOR_CORE] Add                                       : count=  106, sum=   18.14 ms ( 0.18%), avg=   171.1 us
+    [AI_VECTOR_CORE] Pows                                      : count=   16, sum=   17.31 ms ( 0.17%), avg=  1082.1 us
+    [AI_CPU        ] SparseFlashMlaMetadata                    : count=    6, sum=   16.84 ms ( 0.17%), avg=  2806.9 us
+    [AI_VECTOR_CORE] DynamicQuant                              : count=  256, sum=   15.60 ms ( 0.16%), avg=    61.0 us
+    [AI_VECTOR_CORE] MoeGatingTopK                             : count=   80, sum=   12.42 ms ( 0.12%), avg=   155.3 us
+    [AI_VECTOR_CORE] alloc_extend_kernel                       : count=    4, sum=    9.78 ms ( 0.10%), avg=  2445.5 us
+    [MIX_AIV       ] ReduceMean                                : count=   16, sum=    9.39 ms ( 0.09%), avg=   586.8 us
+    [MIX_AIC       ] CompressorV2                              : count=    6, sum=    8.12 ms ( 0.08%), avg=  1353.0 us
+    [AI_CPU        ] Cumsum                                    : count=  129, sum=    7.70 ms ( 0.08%), avg=    59.7 us
+    [MIX_AIV       ] ReduceSum                                 : count=  486, sum=    7.41 ms ( 0.07%), avg=    15.2 us
+    [AI_VECTOR_CORE] Slice                                     : count=  396, sum=    6.79 ms ( 0.07%), avg=    17.1 us
+    [AI_VECTOR_CORE] RepeatInterleave                          : count=  122, sum=    6.27 ms ( 0.06%), avg=    51.4 us
+    [AI_VECTOR_CORE] MemSet                                    : count=  646, sum=    4.90 ms ( 0.05%), avg=     7.6 us
+    [AI_VECTOR_CORE] HistogramV2                               : count=   80, sum=    3.92 ms ( 0.04%), avg=    48.9 us
+    [AI_CPU        ] MaskedFill                                : count=   10, sum=    3.35 ms ( 0.03%), avg=   334.5 us
+    [AI_VECTOR_CORE] Transpose                                 : count=   86, sum=    3.10 ms ( 0.03%), avg=    36.0 us
+
+  -- 5.3 All AI_CPU Kernels (Top 30 by Duration) --
+    LeftShift                          x6    sum= 278.34ms avg= 46390.8us | shape=16752,24,8;16752,24,8
+    allreduceAicpuKernel               x86   sum=  47.07ms avg=   547.4us | shape=N/A
+    allgatherAicpuKernel               x80   sum=  21.17ms avg=   264.6us | shape=N/A
+    SparseFlashMlaMetadata             x2    sum=   8.21ms avg=  4105.1us | shape=2;;;;1;1;;;
+    SparseFlashMlaMetadata             x2    sum=   8.15ms avg=  4073.5us | shape=2;;;;1;1;1;;
+    Cumsum                             x120  sum=   6.93ms avg=    57.7us | shape=24;1
+    MaskedFill                         x6    sum=   2.68ms avg=   447.2us | shape=16752,24;16752,24;
+    IndexPut                           x2    sum=   0.82ms avg=   410.6us | shape=200065;;1;16768
+    IndexPut                           x2    sum=   0.81ms avg=   404.3us | shape=200065;16752;1;16752
+    Cummax                             x2    sum=   0.61ms avg=   306.3us | shape=16752,4
+    SparseFlashMlaMetadata             x2    sum=   0.48ms avg=   242.2us | shape=2;;;;1;;;;
+    Cumsum                             x4    sum=   0.47ms avg=   118.3us | shape=16752;1
+    MaskedFill                         x2    sum=   0.41ms avg=   205.5us | shape=16752,4;16752,4;
+    ScatterElements                    x2    sum=   0.41ms avg=   204.3us | shape=8377;16752;16752
+    MaskedFill                         x2    sum=   0.25ms avg=   125.5us | shape=16752;16752;
+    Cumsum                             x3    sum=   0.17ms avg=    56.4us | shape=2;1
+    Cumsum                             x2    sum=   0.13ms avg=    64.4us | shape=1;1
+
+  -- 5.4 Engram-Candidate Kernels (Top 55 by Duration) --
+    [COMMUNICATION ] hcom_allGather_                x1456 sum=4046.05ms avg= 2778.9us | shape=N/A
+    [MIX_AIC       ] SparseLightningIndexer         x8    sum= 320.86ms avg=40107.5us | shape=16752,32,128;3127,64,1,128;16752,32;2;;;1;;1,262;;;16752,1,2048;
+    [COMMUNICATION ] hcom_allReduce_                x92   sum= 320.36ms avg= 3482.1us | shape=N/A
+    [AI_CPU        ] LeftShift                      x6    sum= 278.34ms avg=46390.8us | shape=16752,24,8;16752,24,8
+    [MIX_AIC       ] LightningIndexerV2             x2    sum=  75.27ms avg=37636.3us | shape=16752,32,128;3127,64,1,128;16752,32;2;;;1;;1,262;;
+    [MIX_AIC       ] LightningIndexerV2             x6    sum=  61.53ms avg=10255.2us | shape=16752,32,128;1564,64,1,128;16752,32;2;;;1;1;1,131;;
+    [AI_VECTOR_CORE] MaskedFill                     x80   sum=  52.61ms avg=  657.6us | shape=16752,8,512;16752,1,1;
+    [AI_VECTOR_CORE] Index                          x3    sum=  48.18ms avg=16060.6us | shape=24001042,8;1;3;16752,24
+    [AI_CPU        ] allreduceAicpuKernel           x86   sum=  47.07ms avg=  547.4us | shape=N/A
+    [AI_VECTOR_CORE] Index                          x3    sum=  43.32ms avg=14438.4us | shape=24000385,256;1;3;16752,24
+    [AI_VECTOR_CORE] Index                          x3    sum=  42.57ms avg=14189.4us | shape=24001042,256;1;3;16752,24
+    [AI_VECTOR_CORE] Index                          x3    sum=  41.50ms avg=13834.5us | shape=24000385,8;1;3;16752,24
+    [AI_VECTOR_CORE] ScatterUpdate                  x80   sum=  40.29ms avg=  503.6us | shape=90368,1,512;16752;16752,1,512
+    [AI_CPU        ] allgatherAicpuKernel           x80   sum=  21.17ms avg=  264.6us | shape=N/A
+    [AI_VECTOR_CORE] Index                          x80   sum=   7.77ms avg=   97.1us | shape=200065;1;1;16752
+    [AI_VECTOR_CORE] MaskedFill                     x6    sum=   4.70ms avg=  782.9us | shape=16752,24,256;16752,24,1;
+    [AI_VECTOR_CORE] RepeatInterleave               x2    sum=   4.27ms avg= 2133.5us | shape=1;1
+    [AI_CPU        ] MaskedFill                     x6    sum=   2.68ms avg=  447.2us | shape=16752,24;16752,24;
+    [AI_VECTOR_CORE] RepeatInterleave               x120  sum=   2.00ms avg=   16.7us | shape=384;384
+    [AI_VECTOR_CORE] ScatterUpdate                  x6    sum=   1.67ms avg=  277.6us | shape=100032,1,512;8377;8377,1,512
+    [AI_VECTOR_CORE] FloorMod                       x6    sum=   1.28ms avg=  214.1us | shape=16752,2,8;16752,2,8
+    [AI_VECTOR_CORE] MaskedFill                     x80   sum=   1.27ms avg=   15.8us | shape=2094,6;2094,1;
+    [AI_VECTOR_CORE] GatherV3                       x48   sum=   1.13ms avg=   23.6us | shape=1048576,64;16752;1
+    [AI_VECTOR_CORE] ScatterUpdate                  x6    sum=   1.09ms avg=  182.0us | shape=100096,1,128;8377;8377,1,128
+    [AI_VECTOR_CORE] IndexCheck                     x86   sum=   1.05ms avg=   12.2us | shape=1;16752
+    [AI_VECTOR_CORE] ScatterUpdate                  x2    sum=   1.03ms avg=  516.7us | shape=200064,1,512;16752;16752,1,512
+    [AI_VECTOR_CORE] BroadcastTo                    x6    sum=   0.84ms avg=  140.2us | shape=;3
+    [AI_CPU        ] IndexPut                       x2    sum=   0.82ms avg=  410.6us | shape=200065;;1;16768
+    [AI_CPU        ] IndexPut                       x2    sum=   0.81ms avg=  404.3us | shape=200065;16752;1;16752
+    [AI_VECTOR_CORE] ScatterUpdate                  x2    sum=   0.72ms avg=  357.8us | shape=200128,1,128;16752;16752,1,128
+    [AI_VECTOR_CORE] GatherV2                       x2    sum=   0.62ms avg=  308.9us | shape=129280,5120;16752;1
+    [AI_VECTOR_CORE] Index                          x2    sum=   0.60ms avg=  301.4us | shape=129280;1;2;16752,4
+    [AI_CPU        ] MaskedFill                     x2    sum=   0.41ms avg=  205.5us | shape=16752,4;16752,4;
+    [AI_VECTOR_CORE] GatherV3                       x24   sum=   0.41ms avg=   16.9us | shape=1048576,64;8377;1
+    [AI_VECTOR_CORE] Cast                           x12   sum=   0.29ms avg=   24.3us | shape=16752,24,8
+    [AI_CPU        ] MaskedFill                     x2    sum=   0.25ms avg=  125.5us | shape=16752;16752;
+    [AI_VECTOR_CORE] IndexCheck                     x12   sum=   0.22ms avg=   18.6us | shape=1;16752,24
+    [AI_VECTOR_CORE] Index                          x2    sum=   0.19ms avg=   95.3us | shape=200065;1;2;1,16752
+    [AI_VECTOR_CORE] Index                          x2    sum=   0.18ms avg=   89.6us | shape=16752;1;2;16752,4
+    [AI_VECTOR_CORE] FloorMod                       x44   sum=   0.15ms avg=    3.5us | shape=1;1
+    [AI_VECTOR_CORE] MaskedFill                     x6    sum=   0.15ms avg=   25.1us | shape=16752,24,8;16752,24,8;
+    [AI_VECTOR_CORE] GatherElements                 x2    sum=   0.11ms avg=   52.5us | shape=16752,3;16752,4
+    [AI_VECTOR_CORE] StridedSlice                   x8    sum=   0.08ms avg=   10.4us | shape=16752,8;2;2;2
+    [AI_VECTOR_CORE] Index                          x2    sum=   0.08ms avg=   38.2us | shape=200065;1;1;131
+    [AI_VECTOR_CORE] Index                          x2    sum=   0.07ms avg=   34.5us | shape=1,3;1;2;16752
+    [AI_VECTOR_CORE] FloorMod                       x4    sum=   0.07ms avg=   16.8us | shape=16752;16752
+    [AI_VECTOR_CORE] Slice                          x4    sum=   0.06ms avg=   15.1us | shape=129,1048704;2;2
+    [AI_VECTOR_CORE] Index                          x2    sum=   0.06ms avg=   29.6us | shape=1;1;1;16752
+    [AI_VECTOR_CORE] IndexCheck                     x4    sum=   0.05ms avg=   12.9us | shape=1;16752,4
+    [AI_VECTOR_CORE] _expand_index_page_table_kernel x2    sum=   0.05ms avg=   25.1us | shape=1,131
+    [AI_VECTOR_CORE] Rsqrt                          x8    sum=   0.05ms avg=    6.0us | shape=16752,4
+    [AI_VECTOR_CORE] BitwiseXor                     x6    sum=   0.04ms avg=    6.8us | shape=16752,2;16752,2
+    [AI_VECTOR_CORE] IndexCheck                     x18   sum=   0.04ms avg=    2.3us | shape=1;1
+    [AI_VECTOR_CORE] ScatterUpdate                  x2    sum=   0.04ms avg=   18.9us | shape=129,9;1;1,9
+    [AI_VECTOR_CORE] Sigmoid                        x4    sum=   0.03ms avg=    8.3us | shape=16752,4
+
+  -- 5.5 Sequential Timeline Windows (Engram Fingerprints) --
+  Found BitwiseXor occurrences: 14 (first 10 indices: [2909, 2910, 2911, 2916, 2917, 2922, 2924, 8806, 8807, 8808])
+
+  [EngramHasher Window #1 (BitwiseXor)] rows #2901..#2941 (center=#2909, sum_dur=2.807 ms)
+    #02901 t= 1127.391ms dur=    7.02us [AI_VECTOR_CORE] Cast (aclnnInplaceCopy_CastAiCore_Cast) | in=16752,4 -> out=16752,4 [BOOL]
+    #02902 t= 1127.399ms dur=  303.59us [AI_CPU        ] Cummax (aclnnCummax_CummaxAiCpu_Cummax) | in=16752,4 -> out=16752,4;16752,4 [INT32]
+    #02903 t= 1127.702ms dur=    7.44us [AI_VECTOR_CORE] Cast (aclnnInplaceCopy_CastAiCore_Cast) | in=16752,4 -> out=16752,4 [INT32]
+    #02904 t= 1127.709ms dur=   13.10us [AI_VECTOR_CORE] IndexCheck (aclnnIndex_IndexCheck_IndexCheck) | in=1;16752,4 -> out=N/A [INT64;INT64]
+    #02905 t= 1127.723ms dur=  299.65us [AI_VECTOR_CORE] Index (aclnnIndex_IndexAiCore_Index) | in=129280;1;2;16752,4 -> out=16752,4 [INT64;INT64;INT64;INT64]
+    #02906 t= 1128.022ms dur=    1.30us [AI_VECTOR_CORE] Fill (aclnnInplaceFillScalar_FillAiCore_Fill) | in=1; -> out=1 [INT64;INT64]
+    #02907 t= 1128.024ms dur=   12.78us [AI_VECTOR_CORE] SelectV2 (aclnnSWhere_SelectV2AiCore_SelectV2) | in=16752,4;;16752,4 -> out=16752,4 [BOOL;INT64;INT64]
+    #02908 t= 1128.036ms dur=   70.98us [AI_VECTOR_CORE] Mul (aclnnMul_MulAiCore_Mul) | in=16752,1,4;2,4 -> out=16752,2,4 [INT64;INT64]
+>>  #02909 t= 1128.108ms dur=   11.24us [AI_VECTOR_CORE] StridedSlice (aclnnBitwiseXorTensor_StridedSliceAiCore_S) | in=16752,8;2;2;2 -> out=16752,2 [INT64;INT64;INT64;INT64]
+    #02910 t= 1128.119ms dur=    9.54us [AI_VECTOR_CORE] StridedSlice (aclnnBitwiseXorTensor_StridedSliceAiCore_S) | in=16752,8;2;2;2 -> out=16752,2 [INT64;INT64;INT64;INT64]
+    #02911 t= 1128.128ms dur=    7.08us [AI_VECTOR_CORE] BitwiseXor (aclnnBitwiseXorTensor_BitwiseXorAiCore_Bit) | in=16752,2;16752,2 -> out=16752,2 [INT64;INT64]
+    #02912 t= 1128.135ms dur=    2.28us [AI_VECTOR_CORE] Slice (aclnnRemainderTensorTensor_SliceAiCore_Sli) | in=2,24;2;2 -> out=2,8 [INT64;INT64;INT64]
+    #02913 t= 1128.138ms dur=   52.66us [AI_VECTOR_CORE] BroadcastTo (aclnnRemainderTensorTensor_BroadcastToAiCo) | in=16752,2,1;3 -> out=16752,2,8 [INT64;INT64]
+    #02914 t= 1128.190ms dur=    9.86us [AI_VECTOR_CORE] BroadcastTo (aclnnRemainderTensorTensor_BroadcastToAiCo) | in=2,8;3 -> out=16752,2,8 [INT64;INT64]
+    #02915 t= 1128.200ms dur=  215.59us [AI_VECTOR_CORE] FloorMod (aclnnRemainderTensorTensor_FloorModAiCore_) | in=16752,2,8;16752,2,8 -> out=16752,2,8 [INT64;INT64]
+    #02916 t= 1128.416ms dur=   10.90us [AI_VECTOR_CORE] StridedSlice (aclnnBitwiseXorTensor_StridedSliceAiCore_S) | in=16752,8;2;2;2 -> out=16752,2 [INT64;INT64;INT64;INT64]
+    #02917 t= 1128.427ms dur=    6.64us [AI_VECTOR_CORE] BitwiseXor (aclnnBitwiseXorTensor_BitwiseXorAiCore_Bit) | in=16752,2;16752,2 -> out=16752,2 [INT64;INT64]
+    #02918 t= 1128.434ms dur=    1.84us [AI_VECTOR_CORE] Slice (aclnnRemainderTensorTensor_SliceAiCore_Sli) | in=2,24;2;2 -> out=2,8 [INT64;INT64;INT64]
+    #02919 t= 1128.435ms dur=   49.42us [AI_VECTOR_CORE] BroadcastTo (aclnnRemainderTensorTensor_BroadcastToAiCo) | in=16752,2,1;3 -> out=16752,2,8 [INT64;INT64]
+    #02920 t= 1128.485ms dur=    8.42us [AI_VECTOR_CORE] BroadcastTo (aclnnRemainderTensorTensor_BroadcastToAiCo) | in=2,8;3 -> out=16752,2,8 [INT64;INT64]
+    #02921 t= 1128.493ms dur=  213.26us [AI_VECTOR_CORE] FloorMod (aclnnRemainderTensorTensor_FloorModAiCore_) | in=16752,2,8;16752,2,8 -> out=16752,2,8 [INT64;INT64]
+    #02922 t= 1128.707ms dur=   10.50us [AI_VECTOR_CORE] StridedSlice (aclnnBitwiseXorTensor_StridedSliceAiCore_S) | in=16752,8;2;2;2 -> out=16752,2 [INT64;INT64;INT64;INT64]
+    #02923 t= 1128.709ms dur= 1122.30us [AI_CPU        ] allreduceAicpuKernel | in=N/A -> out=N/A [N/A]
+    #02924 t= 1128.717ms dur=    6.62us [AI_VECTOR_CORE] BitwiseXor (aclnnBitwiseXorTensor_BitwiseXorAiCore_Bit) | in=16752,2;16752,2 -> out=16752,2 [INT64;INT64]
+    #02925 t= 1128.724ms dur=    1.42us [AI_VECTOR_CORE] Slice (aclnnRemainderTensorTensor_SliceAiCore_Sli) | in=2,24;2;2 -> out=2,8 [INT64;INT64;INT64]
+    #02926 t= 1128.725ms dur=   49.32us [AI_VECTOR_CORE] BroadcastTo (aclnnRemainderTensorTensor_BroadcastToAiCo) | in=16752,2,1;3 -> out=16752,2,8 [INT64;INT64]
+    #02927 t= 1128.774ms dur=    8.22us [AI_VECTOR_CORE] BroadcastTo (aclnnRemainderTensorTensor_BroadcastToAiCo) | in=2,8;3 -> out=16752,2,8 [INT64;INT64]
+    #02928 t= 1128.783ms dur=  213.26us [AI_VECTOR_CORE] FloorMod (aclnnRemainderTensorTensor_FloorModAiCore_) | in=16752,2,8;16752,2,8 -> out=16752,2,8 [INT64;INT64]
+    #02929 t= 1128.996ms dur=   13.34us [AI_VECTOR_CORE] ConcatD (aclnnCat_ConcatD_ConcatD) | in=16752,2,8;16752,2,8;16752,2,8 -> out=16752,2,24 [INT64;INT64;INT64]
+    #02930 t= 1129.009ms dur=   27.96us [AI_VECTOR_CORE] Add (aclnnAdd_AddAiCore_Add) | in=16752,2,24;2,24 -> out=16752,2,24 [INT64;INT64]
+    #02931 t= 1129.038ms dur=    2.10us [AI_VECTOR_CORE] IndexCheck (aclnnIndex_IndexCheck_IndexCheck) | in=1;1 -> out=N/A [INT64;INT64]
+    #02932 t= 1129.040ms dur=    7.90us [AI_VECTOR_CORE] Index (aclnnIndex_IndexAiCore_Index) | in=16752,4;1;2;1 -> out=1,4 [INT64;INT64;INT64;INT64]
+    #02933 t= 1129.048ms dur=    2.06us [AI_VECTOR_CORE] IndexCheck (aclnnIndex_IndexCheck_IndexCheck) | in=1;1 -> out=N/A [INT64;INT64]
+    #02934 t= 1129.051ms dur=    8.14us [AI_VECTOR_CORE] Index (aclnnIndex_IndexAiCore_Index) | in=16752;1;1;1 -> out=1 [INT64;INT64;INT64;INT64]
+    #02935 t= 1129.059ms dur=    2.58us [AI_VECTOR_CORE] Equal (aclnnEqScalar_EqualAiCore_Equal) | in=1; -> out=1 [INT64;INT64]
+    #02936 t= 1129.061ms dur=    1.40us [AI_VECTOR_CORE] Fill (aclnnInplaceFillScalar_FillAiCore_Fill) | in=1; -> out=1 [INT64;INT64]
+    #02937 t= 1129.062ms dur=    2.00us [AI_VECTOR_CORE] SelectV2 (aclnnSWhere_SelectV2AiCore_SelectV2) | in=1;;1 -> out=1 [BOOL;INT64;INT64]
+    #02938 t= 1129.064ms dur=    8.52us [AI_VECTOR_CORE] ReverseV2 (aclnnFlip_ReverseV2Aicore_ReverseV2) | in=1,3;1 -> out=1,3 [INT64;INT64]
+    #02939 t= 1129.073ms dur=    1.56us [AI_VECTOR_CORE] Cast (aclnnInplaceCopy_CastAiCore_Cast) | in=1,3 -> out=1,3 [INT64]
+    #02940 t= 1129.075ms dur=    2.06us [AI_VECTOR_CORE] IndexCheck (aclnnIndexPutImpl_IndexCheck_IndexCheck) | in=1;1 -> out=N/A [INT64;INT64]
+    #02941 t= 1129.077ms dur=    1.28us [AI_VECTOR_CORE] BroadcastTo (aclnnIndexPutImpl_BroadcastToAiCore_Broadc) | in=1,3;2 -> out=1,3 [INT32;INT64]
+
+  [EngramHasher Window #2 (BitwiseXor)] rows #8798..#8838 (center=#8806, sum_dur=2.432 ms)
+    #08798 t= 6261.211ms dur=    7.12us [AI_VECTOR_CORE] Cast (aclnnInplaceCopy_CastAiCore_Cast) | in=16752,4 -> out=16752,4 [BOOL]
+    #08799 t= 6261.218ms dur=  308.99us [AI_CPU        ] Cummax (aclnnCummax_CummaxAiCpu_Cummax) | in=16752,4 -> out=16752,4;16752,4 [INT32]
+    #08800 t= 6261.527ms dur=    7.44us [AI_VECTOR_CORE] Cast (aclnnInplaceCopy_CastAiCore_Cast) | in=16752,4 -> out=16752,4 [INT32]
+    #08801 t= 6261.535ms dur=   13.16us [AI_VECTOR_CORE] IndexCheck (aclnnIndex_IndexCheck_IndexCheck) | in=1;16752,4 -> out=N/A [INT64;INT64]
+    #08802 t= 6261.548ms dur=  303.15us [AI_VECTOR_CORE] Index (aclnnIndex_IndexAiCore_Index) | in=129280;1;2;16752,4 -> out=16752,4 [INT64;INT64;INT64;INT64]
+    #08803 t= 6261.851ms dur=    1.30us [AI_VECTOR_CORE] Fill (aclnnInplaceFillScalar_FillAiCore_Fill) | in=1; -> out=1 [INT64;INT64]
+    #08804 t= 6261.852ms dur=   12.30us [AI_VECTOR_CORE] SelectV2 (aclnnSWhere_SelectV2AiCore_SelectV2) | in=16752,4;;16752,4 -> out=16752,4 [BOOL;INT64;INT64]
+    #08805 t= 6261.865ms dur=   71.94us [AI_VECTOR_CORE] Mul (aclnnMul_MulAiCore_Mul) | in=16752,1,4;2,4 -> out=16752,2,4 [INT64;INT64]
+>>  #08806 t= 6261.937ms dur=   10.40us [AI_VECTOR_CORE] StridedSlice (aclnnBitwiseXorTensor_StridedSliceAiCore_S) | in=16752,8;2;2;2 -> out=16752,2 [INT64;INT64;INT64;INT64]
+    #08807 t= 6261.947ms dur=    9.76us [AI_VECTOR_CORE] StridedSlice (aclnnBitwiseXorTensor_StridedSliceAiCore_S) | in=16752,8;2;2;2 -> out=16752,2 [INT64;INT64;INT64;INT64]
+    #08808 t= 6261.957ms dur=    7.14us [AI_VECTOR_CORE] BitwiseXor (aclnnBitwiseXorTensor_BitwiseXorAiCore_Bit) | in=16752,2;16752,2 -> out=16752,2 [INT64;INT64]
+    #08809 t= 6261.964ms dur=    2.32us [AI_VECTOR_CORE] Slice (aclnnRemainderTensorTensor_SliceAiCore_Sli) | in=2,24;2;2 -> out=2,8 [INT64;INT64;INT64]
+    #08810 t= 6261.967ms dur=   55.72us [AI_VECTOR_CORE] BroadcastTo (aclnnRemainderTensorTensor_BroadcastToAiCo) | in=16752,2,1;3 -> out=16752,2,8 [INT64;INT64]
+    #08811 t= 6262.022ms dur=    9.90us [AI_VECTOR_CORE] BroadcastTo (aclnnRemainderTensorTensor_BroadcastToAiCo) | in=2,8;3 -> out=16752,2,8 [INT64;INT64]
+    #08812 t= 6262.032ms dur=  216.32us [AI_VECTOR_CORE] FloorMod (aclnnRemainderTensorTensor_FloorModAiCore_) | in=16752,2,8;16752,2,8 -> out=16752,2,8 [INT64;INT64]
+    #08813 t= 6262.248ms dur=   10.40us [AI_VECTOR_CORE] StridedSlice (aclnnBitwiseXorTensor_StridedSliceAiCore_S) | in=16752,8;2;2;2 -> out=16752,2 [INT64;INT64;INT64;INT64]
+    #08814 t= 6262.259ms dur=    6.66us [AI_VECTOR_CORE] BitwiseXor (aclnnBitwiseXorTensor_BitwiseXorAiCore_Bit) | in=16752,2;16752,2 -> out=16752,2 [INT64;INT64]
+    #08815 t= 6262.266ms dur=    1.86us [AI_VECTOR_CORE] Slice (aclnnRemainderTensorTensor_SliceAiCore_Sli) | in=2,24;2;2 -> out=2,8 [INT64;INT64;INT64]
+    #08816 t= 6262.267ms dur=   49.56us [AI_VECTOR_CORE] BroadcastTo (aclnnRemainderTensorTensor_BroadcastToAiCo) | in=16752,2,1;3 -> out=16752,2,8 [INT64;INT64]
+    #08817 t= 6262.317ms dur=    8.40us [AI_VECTOR_CORE] BroadcastTo (aclnnRemainderTensorTensor_BroadcastToAiCo) | in=2,8;3 -> out=16752,2,8 [INT64;INT64]
+    #08818 t= 6262.325ms dur=  212.62us [AI_VECTOR_CORE] FloorMod (aclnnRemainderTensorTensor_FloorModAiCore_) | in=16752,2,8;16752,2,8 -> out=16752,2,8 [INT64;INT64]
+    #08819 t= 6262.377ms dur=  735.50us [AI_CPU        ] allreduceAicpuKernel | in=N/A -> out=N/A [N/A]
+    #08820 t= 6262.538ms dur=   10.22us [AI_VECTOR_CORE] StridedSlice (aclnnBitwiseXorTensor_StridedSliceAiCore_S) | in=16752,8;2;2;2 -> out=16752,2 [INT64;INT64;INT64;INT64]
+    #08821 t= 6262.548ms dur=    6.68us [AI_VECTOR_CORE] BitwiseXor (aclnnBitwiseXorTensor_BitwiseXorAiCore_Bit) | in=16752,2;16752,2 -> out=16752,2 [INT64;INT64]
+    #08822 t= 6262.555ms dur=    1.48us [AI_VECTOR_CORE] Slice (aclnnRemainderTensorTensor_SliceAiCore_Sli) | in=2,24;2;2 -> out=2,8 [INT64;INT64;INT64]
+    #08823 t= 6262.556ms dur=   49.42us [AI_VECTOR_CORE] BroadcastTo (aclnnRemainderTensorTensor_BroadcastToAiCo) | in=16752,2,1;3 -> out=16752,2,8 [INT64;INT64]
+    #08824 t= 6262.606ms dur=    8.26us [AI_VECTOR_CORE] BroadcastTo (aclnnRemainderTensorTensor_BroadcastToAiCo) | in=2,8;3 -> out=16752,2,8 [INT64;INT64]
+    #08825 t= 6262.614ms dur=  213.44us [AI_VECTOR_CORE] FloorMod (aclnnRemainderTensorTensor_FloorModAiCore_) | in=16752,2,8;16752,2,8 -> out=16752,2,8 [INT64;INT64]
+    #08826 t= 6262.828ms dur=   13.94us [AI_VECTOR_CORE] ConcatD (aclnnCat_ConcatD_ConcatD) | in=16752,2,8;16752,2,8;16752,2,8 -> out=16752,2,24 [INT64;INT64;INT64]
+    #08827 t= 6262.842ms dur=   27.96us [AI_VECTOR_CORE] Add (aclnnAdd_AddAiCore_Add) | in=16752,2,24;2,24 -> out=16752,2,24 [INT64;INT64]
+    #08828 t= 6262.870ms dur=    2.00us [AI_VECTOR_CORE] IndexCheck (aclnnIndex_IndexCheck_IndexCheck) | in=1;1 -> out=N/A [INT64;INT64]
+    #08829 t= 6262.873ms dur=    7.80us [AI_VECTOR_CORE] Index (aclnnIndex_IndexAiCore_Index) | in=16752,4;1;2;1 -> out=1,4 [INT64;INT64;INT64;INT64]
+    #08830 t= 6262.881ms dur=    2.18us [AI_VECTOR_CORE] IndexCheck (aclnnIndex_IndexCheck_IndexCheck) | in=1;1 -> out=N/A [INT64;INT64]
+    #08831 t= 6262.883ms dur=    7.78us [AI_VECTOR_CORE] Index (aclnnIndex_IndexAiCore_Index) | in=16752;1;1;1 -> out=1 [INT64;INT64;INT64;INT64]
+    #08832 t= 6262.891ms dur=    2.60us [AI_VECTOR_CORE] Equal (aclnnEqScalar_EqualAiCore_Equal) | in=1; -> out=1 [INT64;INT64]
+    #08833 t= 6262.893ms dur=    1.52us [AI_VECTOR_CORE] Fill (aclnnInplaceFillScalar_FillAiCore_Fill) | in=1; -> out=1 [INT64;INT64]
+    #08834 t= 6262.895ms dur=    1.98us [AI_VECTOR_CORE] SelectV2 (aclnnSWhere_SelectV2AiCore_SelectV2) | in=1;;1 -> out=1 [BOOL;INT64;INT64]
+    #08835 t= 6262.896ms dur=    8.26us [AI_VECTOR_CORE] ReverseV2 (aclnnFlip_ReverseV2Aicore_ReverseV2) | in=1,3;1 -> out=1,3 [INT64;INT64]
+    #08836 t= 6262.905ms dur=    1.52us [AI_VECTOR_CORE] Cast (aclnnInplaceCopy_CastAiCore_Cast) | in=1,3 -> out=1,3 [INT64]
+    #08837 t= 6262.907ms dur=    2.08us [AI_VECTOR_CORE] IndexCheck (aclnnIndexPutImpl_IndexCheck_IndexCheck) | in=1;1 -> out=N/A [INT64;INT64]
+    #08838 t= 6262.908ms dur=    1.20us [AI_VECTOR_CORE] BroadcastTo (aclnnIndexPutImpl_BroadcastToAiCore_Broadc) | in=1,3;2 -> out=1,3 [INT32;INT64]
+
+  Found EngramGate (Sqrt->Sigmoid) occurrences: 4 (first 10 indices: [3100, 4481, 8997, 10378])
+
+  [Engram Layer Window #1 (Embed->Comm->wkv->Gate)] rows #3062..#3108 (center=#3100, sum_dur=117.646 ms)
+    #03062 t= 1260.298ms dur=  388.99us [AI_VECTOR_CORE] Cast (aclnnInplaceCopy_CastAiCore_Cast) | in=16752,24,256 -> out=16752,24,256 [INT8]
+    #03063 t= 1260.687ms dur=  607.63us [AI_VECTOR_CORE] Mul (aclnnMul_MulAiCore_Mul) | in=16752,24,8,32;16752,24,8,1 -> out=16752,24,8,32 [FLOAT;FLOAT]
+    #03064 t= 1261.294ms dur=  587.51us [AI_VECTOR_CORE] Cast (aclnnInplaceCopy_CastAiCore_Cast) | in=16752,24,256 -> out=16752,24,256 [FLOAT]
+    #03065 t= 1261.882ms dur=    8.50us [AI_VECTOR_CORE] LogicalNot (aclnnBitwiseNot_LogicalNotAiCore_LogicalNo) | in=16752,24,1 -> out=16752,24,1 [BOOL]
+    #03066 t= 1261.890ms dur=  319.69us [AI_VECTOR_CORE] TensorMove (aclnnInplaceCopy_TensorMoveAiCore_TensorMo) | in=16752,24,256 -> out=16752,24,256 [DT_BF16]
+    #03067 t= 1262.210ms dur=  783.17us [AI_VECTOR_CORE] MaskedFill (aclnnInplaceMaskedFillScalar_MaskedFillAiC) | in=16752,24,256;16752,24,1; -> out=16752,24,256 [DT_BF16;BOOL;DT_BF16]
+    #03068 t= 1262.995ms dur= 7324.43us [COMMUNICATION ] hcom_allReduce_ (hcom_allReduce__503_464_1) | in=N/A -> out=N/A [N/A]
+    #03069 t= 1270.320ms dur=  101.76us [AI_VECTOR_CORE] Fill (aclnnInplaceFillScalar_FillAiCore_Fill) | in=2; -> out=16752,6144 [INT64;DT_BF16]
+    #03070 t= 1270.422ms dur=  411.31us [AI_VECTOR_CORE] memcpy_triton_kernel | in=16752,6144 -> out=16752,6144 [DT_BF16]
+    #03071 t= 1270.833ms dur=22760.40us [AI_CORE       ] MatMulV3 (aclnnMatmul_MatMulV3Common_MatMulV3) | in=16752,6144;25600,6144 -> out=16752,25600 [DT_BF16;DT_BF16]
+    #03072 t= 1293.594ms dur= 1095.26us [AI_VECTOR_CORE] Slice (aclnnInplaceCopy_SliceAiCore_Slice) | in=16752,25600;2;2 -> out=16752,20480 [DT_BF16;INT64;INT64]
+    #03073 t= 1294.689ms dur= 1622.53us [AI_VECTOR_CORE] Cast (aclnnInplaceCopy_CastAiCore_Cast) | in=16752,20480 -> out=16752,20480 [DT_BF16]
+    #03074 t= 1296.312ms dur=    4.80us [AI_VECTOR_CORE] Cast (aclnnInplaceCopy_CastAiCore_Cast) | in=4,5120 -> out=4,5120 [DT_BF16]
+    #03075 t= 1296.316ms dur=    4.24us [AI_VECTOR_CORE] Cast (aclnnInplaceCopy_CastAiCore_Cast) | in=4,5120 -> out=4,5120 [DT_BF16]
+    #03076 t= 1296.321ms dur=    4.70us [AI_VECTOR_CORE] Mul (aclnnMul_MulAiCore_Mul) | in=4,5120;4,5120 -> out=4,5120 [FLOAT;FLOAT]
+    #03077 t= 1296.325ms dur= 1648.29us [AI_VECTOR_CORE] Cast (aclnnInplaceCopy_CastAiCore_Cast) | in=16752,4,5120 -> out=16752,4,5120 [DT_BF16]
+    #03078 t= 1297.974ms dur=52091.46us [AI_CORE       ] MatMulV3 (aclnnMatmul_MatMulV3Common_MatMulV3) | in=67008,5120;5120,5120 -> out=67008,5120 [FLOAT;FLOAT]
+    #03079 t= 1350.065ms dur= 2162.76us [AI_VECTOR_CORE] Pows (aclnnPowTensorScalar_PowsAiCore_Pows) | in=16752,4,5120; -> out=16752,4,5120 [FLOAT;FLOAT]
+    #03080 t= 1352.229ms dur= 1159.92us [MIX_AIV       ] ReduceMean (aclnnMean_ReduceMeanAiCore_ReduceMean) | in=16752,4,5120;1 -> out=16752,4 [FLOAT;INT64]
+    #03081 t= 1353.390ms dur=    6.66us [AI_VECTOR_CORE] Add (aclnnAdds_AddAiCore_Add) | in=16752,4; -> out=16752,4 [FLOAT;FLOAT]
+    #03082 t= 1353.397ms dur=    7.34us [AI_VECTOR_CORE] Rsqrt (aclnnRsqrt_RsqrtAiCore_Rsqrt) | in=16752,4 -> out=16752,4 [FLOAT]
+    #03083 t= 1353.404ms dur= 2132.54us [AI_VECTOR_CORE] Pows (aclnnPowTensorScalar_PowsAiCore_Pows) | in=16752,4,5120; -> out=16752,4,5120 [FLOAT;FLOAT]
+    #03084 t= 1355.538ms dur= 1156.08us [MIX_AIV       ] ReduceMean (aclnnMean_ReduceMeanAiCore_ReduceMean) | in=16752,4,5120;1 -> out=16752,4 [FLOAT;INT64]
+    #03085 t= 1356.695ms dur=    6.90us [AI_VECTOR_CORE] Add (aclnnAdds_AddAiCore_Add) | in=16752,4; -> out=16752,4 [FLOAT;FLOAT]
+    #03086 t= 1356.702ms dur=    4.02us [AI_VECTOR_CORE] Rsqrt (aclnnRsqrt_RsqrtAiCore_Rsqrt) | in=16752,4 -> out=16752,4 [FLOAT]
+    #03087 t= 1356.706ms dur=    7.56us [AI_VECTOR_CORE] Mul (aclnnMul_MulAiCore_Mul) | in=16752,4;16752,4 -> out=16752,4 [FLOAT;FLOAT]
+    #03088 t= 1356.714ms dur= 2181.26us [AI_VECTOR_CORE] Mul (aclnnMul_MulAiCore_Mul) | in=16752,4,5120;4,5120 -> out=16752,4,5120 [FLOAT;FLOAT]
+    #03089 t= 1358.895ms dur= 3699.97us [AI_VECTOR_CORE] Mul (aclnnMul_MulAiCore_Mul) | in=16752,4,5120;16752,4,5120 -> out=16752,4,5120 [FLOAT;FLOAT]
+    #03090 t= 1362.596ms dur= 1131.28us [MIX_AIV       ] ReduceSum (aclnnReduceSum_ReduceSumOpAiCore_ReduceSum) | in=16752,4,5120;1 -> out=16752,4 [FLOAT;INT64]
+    #03091 t= 1363.728ms dur=    4.18us [AI_VECTOR_CORE] Mul (aclnnMul_MulAiCore_Mul) | in=16752,4;16752,4 -> out=16752,4 [FLOAT;FLOAT]
+    #03092 t= 1363.733ms dur=    5.90us [AI_VECTOR_CORE] Mul (aclnnMuls_MulAiCore_Mul) | in=16752,4; -> out=16752,4 [FLOAT;FLOAT]
+    #03093 t= 1363.738ms dur=    7.58us [AI_VECTOR_CORE] Abs (aclnnAbs_AbsAiCore_Abs) | in=16752,4 -> out=16752,4 [FLOAT]
+    #03094 t= 1363.746ms dur=   11.04us [AI_VECTOR_CORE] ClipByValueV2 (aclnnClampMin_ClipByValueV2AiCore_ClipByVa) | in=16752,4;; -> out=16752,4 [FLOAT;FLOAT;FLOAT]
+    #03095 t= 1363.757ms dur=    7.70us [AI_VECTOR_CORE] Sqrt (aclnnSqrt_SqrtAiCore_Sqrt) | in=16752,4 -> out=16752,4 [FLOAT]
+    #03096 t= 1363.765ms dur=    7.20us [AI_VECTOR_CORE] Cast (aclnnLtScalar_CastAiCore_Cast) | in=16752,4 -> out=16752,4 [INT32]
+    #03097 t= 1363.772ms dur=   13.88us [AI_VECTOR_CORE] Less (aclnnLtScalar_LessAiCore_Less) | in=16752,4; -> out=16752,4 [INT64;INT64]
+    #03098 t= 1363.786ms dur=    8.12us [AI_VECTOR_CORE] Neg (aclnnNeg_NegAiCore_Neg) | in=16752,4 -> out=16752,4 [FLOAT]
+    #03099 t= 1363.794ms dur=    7.94us [AI_VECTOR_CORE] SelectV2 (aclnnSWhere_SelectV2AiCore_SelectV2) | in=16752,4;16752,4;16752,4 -> out=16752,4 [BOOL;FLOAT;FLOAT]
+>>  #03100 t= 1363.802ms dur=    8.32us [AI_VECTOR_CORE] Sigmoid (aclnnSigmoid_SigmoidAiCore_Sigmoid) | in=16752,4 -> out=16752,4 [FLOAT]
+    #03101 t= 1363.811ms dur=  247.15us [AI_VECTOR_CORE] Slice (aclnnInplaceCopy_SliceAiCore_Slice) | in=16752,25600;2;2 -> out=16752,5120 [DT_BF16;INT64;INT64]
+    #03102 t= 1364.057ms dur=  398.19us [AI_VECTOR_CORE] Cast (aclnnInplaceCopy_CastAiCore_Cast) | in=16752,5120 -> out=16752,5120 [DT_BF16]
+    #03103 t= 1364.456ms dur= 1838.72us [AI_VECTOR_CORE] Mul (aclnnMul_MulAiCore_Mul) | in=16752,4,1;16752,1,5120 -> out=16752,4,5120 [FLOAT;FLOAT]
+    #03104 t= 1366.294ms dur= 3558.03us [AI_VECTOR_CORE] Add (aclnnAdd_AddAiCore_Add) | in=16752,4,5120;16752,4,5120 -> out=16752,4,5120 [FLOAT;FLOAT]
+    #03105 t= 1369.852ms dur= 1774.62us [AI_VECTOR_CORE] Cast (aclnnInplaceCopy_CastAiCore_Cast) | in=16752,4,5120 -> out=16752,4,5120 [FLOAT]
+    #03106 t= 1371.627ms dur=    9.08us [AI_VECTOR_CORE] Equal (aclnnEqScalar_EqualAiCore_Equal) | in=16752; -> out=16752 [INT64;INT64]
+    #03107 t= 1371.636ms dur= 4371.43us [AI_VECTOR_CORE] SelectV2 (aclnnSWhere_SelectV2AiCore_SelectV2) | in=16752,1,1;16752,4,5120;16752,4,5120 -> out=16752,4,5120 [BOOL;DT_BF16;DT_BF16]
+    #03108 t= 1376.009ms dur= 1946.26us [MIX_AIC       ] MhcPreSinkhornV2 (aclnnSglMhcPreSinkhornV2_MhcPreSinkhornV2A) | in=16752,4,5120;24,20480;3;24;16752,4 -> out=85770240;67008;268032;67008;;;; [DT_BF16;FLOAT;FLOAT;FLOAT...]
+
+  [Engram Layer Window #2 (Embed->Comm->wkv->Gate)] rows #4443..#4489 (center=#4481, sum_dur=113.613 ms)
+    #04443 t= 2085.113ms dur=  388.29us [AI_VECTOR_CORE] Cast (aclnnInplaceCopy_CastAiCore_Cast) | in=16752,24,256 -> out=16752,24,256 [INT8]
+    #04444 t= 2085.501ms dur=  604.21us [AI_VECTOR_CORE] Mul (aclnnMul_MulAiCore_Mul) | in=16752,24,8,32;16752,24,8,1 -> out=16752,24,8,32 [FLOAT;FLOAT]
+    #04445 t= 2086.106ms dur=  587.97us [AI_VECTOR_CORE] Cast (aclnnInplaceCopy_CastAiCore_Cast) | in=16752,24,256 -> out=16752,24,256 [FLOAT]
+    #04446 t= 2086.694ms dur=    7.98us [AI_VECTOR_CORE] LogicalNot (aclnnBitwiseNot_LogicalNotAiCore_LogicalNo) | in=16752,24,1 -> out=16752,24,1 [BOOL]
+    #04447 t= 2086.702ms dur=  319.99us [AI_VECTOR_CORE] TensorMove (aclnnInplaceCopy_TensorMoveAiCore_TensorMo) | in=16752,24,256 -> out=16752,24,256 [DT_BF16]
+    #04448 t= 2087.022ms dur=  784.77us [AI_VECTOR_CORE] MaskedFill (aclnnInplaceMaskedFillScalar_MaskedFillAiC) | in=16752,24,256;16752,24,1; -> out=16752,24,256 [DT_BF16;BOOL;DT_BF16]
+    #04449 t= 2087.808ms dur= 3287.41us [COMMUNICATION ] hcom_allReduce_ (hcom_allReduce__503_518_1) | in=N/A -> out=N/A [N/A]
+    #04450 t= 2091.096ms dur=  101.62us [AI_VECTOR_CORE] Fill (aclnnInplaceFillScalar_FillAiCore_Fill) | in=2; -> out=16752,6144 [INT64;DT_BF16]
+    #04451 t= 2091.198ms dur=  405.57us [AI_VECTOR_CORE] memcpy_triton_kernel | in=16752,6144 -> out=16752,6144 [DT_BF16]
+    #04452 t= 2091.604ms dur=22820.98us [AI_CORE       ] MatMulV3 (aclnnMatmul_MatMulV3Common_MatMulV3) | in=16752,6144;25600,6144 -> out=16752,25600 [DT_BF16;DT_BF16]
+    #04453 t= 2114.425ms dur= 1096.80us [AI_VECTOR_CORE] Slice (aclnnInplaceCopy_SliceAiCore_Slice) | in=16752,25600;2;2 -> out=16752,20480 [DT_BF16;INT64;INT64]
+    #04454 t= 2115.521ms dur= 1633.71us [AI_VECTOR_CORE] Cast (aclnnInplaceCopy_CastAiCore_Cast) | in=16752,20480 -> out=16752,20480 [DT_BF16]
+    #04455 t= 2117.155ms dur=    4.84us [AI_VECTOR_CORE] Cast (aclnnInplaceCopy_CastAiCore_Cast) | in=4,5120 -> out=4,5120 [DT_BF16]
+    #04456 t= 2117.160ms dur=    4.56us [AI_VECTOR_CORE] Cast (aclnnInplaceCopy_CastAiCore_Cast) | in=4,5120 -> out=4,5120 [DT_BF16]
+    #04457 t= 2117.164ms dur=    4.72us [AI_VECTOR_CORE] Mul (aclnnMul_MulAiCore_Mul) | in=4,5120;4,5120 -> out=4,5120 [FLOAT;FLOAT]
+    #04458 t= 2117.169ms dur= 1646.69us [AI_VECTOR_CORE] Cast (aclnnInplaceCopy_CastAiCore_Cast) | in=16752,4,5120 -> out=16752,4,5120 [DT_BF16]
+    #04459 t= 2118.816ms dur=52095.54us [AI_CORE       ] MatMulV3 (aclnnMatmul_MatMulV3Common_MatMulV3) | in=67008,5120;5120,5120 -> out=67008,5120 [FLOAT;FLOAT]
+    #04460 t= 2170.912ms dur= 2164.22us [AI_VECTOR_CORE] Pows (aclnnPowTensorScalar_PowsAiCore_Pows) | in=16752,4,5120; -> out=16752,4,5120 [FLOAT;FLOAT]
+    #04461 t= 2173.077ms dur= 1158.26us [MIX_AIV       ] ReduceMean (aclnnMean_ReduceMeanAiCore_ReduceMean) | in=16752,4,5120;1 -> out=16752,4 [FLOAT;INT64]
+    #04462 t= 2174.236ms dur=    6.68us [AI_VECTOR_CORE] Add (aclnnAdds_AddAiCore_Add) | in=16752,4; -> out=16752,4 [FLOAT;FLOAT]
+    #04463 t= 2174.243ms dur=    7.22us [AI_VECTOR_CORE] Rsqrt (aclnnRsqrt_RsqrtAiCore_Rsqrt) | in=16752,4 -> out=16752,4 [FLOAT]
+    #04464 t= 2174.251ms dur= 2131.74us [AI_VECTOR_CORE] Pows (aclnnPowTensorScalar_PowsAiCore_Pows) | in=16752,4,5120; -> out=16752,4,5120 [FLOAT;FLOAT]
+    #04465 t= 2176.383ms dur= 1160.46us [MIX_AIV       ] ReduceMean (aclnnMean_ReduceMeanAiCore_ReduceMean) | in=16752,4,5120;1 -> out=16752,4 [FLOAT;INT64]
+    #04466 t= 2177.545ms dur=    6.66us [AI_VECTOR_CORE] Add (aclnnAdds_AddAiCore_Add) | in=16752,4; -> out=16752,4 [FLOAT;FLOAT]
+    #04467 t= 2177.552ms dur=    5.42us [AI_VECTOR_CORE] Rsqrt (aclnnRsqrt_RsqrtAiCore_Rsqrt) | in=16752,4 -> out=16752,4 [FLOAT]
+    #04468 t= 2177.557ms dur=    7.52us [AI_VECTOR_CORE] Mul (aclnnMul_MulAiCore_Mul) | in=16752,4;16752,4 -> out=16752,4 [FLOAT;FLOAT]
+    #04469 t= 2177.565ms dur= 2177.12us [AI_VECTOR_CORE] Mul (aclnnMul_MulAiCore_Mul) | in=16752,4,5120;4,5120 -> out=16752,4,5120 [FLOAT;FLOAT]
+    #04470 t= 2179.742ms dur= 3692.95us [AI_VECTOR_CORE] Mul (aclnnMul_MulAiCore_Mul) | in=16752,4,5120;16752,4,5120 -> out=16752,4,5120 [FLOAT;FLOAT]
+    #04471 t= 2183.436ms dur= 1132.78us [MIX_AIV       ] ReduceSum (aclnnReduceSum_ReduceSumOpAiCore_ReduceSum) | in=16752,4,5120;1 -> out=16752,4 [FLOAT;INT64]
+    #04472 t= 2184.570ms dur=    4.00us [AI_VECTOR_CORE] Mul (aclnnMul_MulAiCore_Mul) | in=16752,4;16752,4 -> out=16752,4 [FLOAT;FLOAT]
+    #04473 t= 2184.574ms dur=    5.88us [AI_VECTOR_CORE] Mul (aclnnMuls_MulAiCore_Mul) | in=16752,4; -> out=16752,4 [FLOAT;FLOAT]
+    #04474 t= 2184.580ms dur=   11.94us [AI_VECTOR_CORE] Abs (aclnnAbs_AbsAiCore_Abs) | in=16752,4 -> out=16752,4 [FLOAT]
+    #04475 t= 2184.592ms dur=   11.62us [AI_VECTOR_CORE] ClipByValueV2 (aclnnClampMin_ClipByValueV2AiCore_ClipByVa) | in=16752,4;; -> out=16752,4 [FLOAT;FLOAT;FLOAT]
+    #04476 t= 2184.604ms dur=    7.64us [AI_VECTOR_CORE] Sqrt (aclnnSqrt_SqrtAiCore_Sqrt) | in=16752,4 -> out=16752,4 [FLOAT]
+    #04477 t= 2184.611ms dur=    7.36us [AI_VECTOR_CORE] Cast (aclnnLtScalar_CastAiCore_Cast) | in=16752,4 -> out=16752,4 [INT32]
+    #04478 t= 2184.619ms dur=   13.24us [AI_VECTOR_CORE] Less (aclnnLtScalar_LessAiCore_Less) | in=16752,4; -> out=16752,4 [INT64;INT64]
+    #04479 t= 2184.632ms dur=    7.90us [AI_VECTOR_CORE] Neg (aclnnNeg_NegAiCore_Neg) | in=16752,4 -> out=16752,4 [FLOAT]
+    #04480 t= 2184.640ms dur=    8.34us [AI_VECTOR_CORE] SelectV2 (aclnnSWhere_SelectV2AiCore_SelectV2) | in=16752,4;16752,4;16752,4 -> out=16752,4 [BOOL;FLOAT;FLOAT]
+>>  #04481 t= 2184.648ms dur=    8.52us [AI_VECTOR_CORE] Sigmoid (aclnnSigmoid_SigmoidAiCore_Sigmoid) | in=16752,4 -> out=16752,4 [FLOAT]
+    #04482 t= 2184.657ms dur=  242.47us [AI_VECTOR_CORE] Slice (aclnnInplaceCopy_SliceAiCore_Slice) | in=16752,25600;2;2 -> out=16752,5120 [DT_BF16;INT64;INT64]
+    #04483 t= 2184.899ms dur=  402.11us [AI_VECTOR_CORE] Cast (aclnnInplaceCopy_CastAiCore_Cast) | in=16752,5120 -> out=16752,5120 [DT_BF16]
+    #04484 t= 2185.301ms dur= 1813.82us [AI_VECTOR_CORE] Mul (aclnnMul_MulAiCore_Mul) | in=16752,4,1;16752,1,5120 -> out=16752,4,5120 [FLOAT;FLOAT]
+    #04485 t= 2187.115ms dur= 3552.37us [AI_VECTOR_CORE] Add (aclnnAdd_AddAiCore_Add) | in=16752,4,5120;16752,4,5120 -> out=16752,4,5120 [FLOAT;FLOAT]
+    #04486 t= 2190.668ms dur= 1753.65us [AI_VECTOR_CORE] Cast (aclnnInplaceCopy_CastAiCore_Cast) | in=16752,4,5120 -> out=16752,4,5120 [FLOAT]
+    #04487 t= 2192.421ms dur=    9.40us [AI_VECTOR_CORE] Equal (aclnnEqScalar_EqualAiCore_Equal) | in=16752; -> out=16752 [INT64;INT64]
+    #04488 t= 2192.431ms dur= 4349.85us [AI_VECTOR_CORE] SelectV2 (aclnnSWhere_SelectV2AiCore_SelectV2) | in=16752,1,1;16752,4,5120;16752,4,5120 -> out=16752,4,5120 [BOOL;DT_BF16;DT_BF16]
+    #04489 t= 2196.782ms dur= 1956.32us [MIX_AIC       ] MhcPreSinkhornV2 (aclnnSglMhcPreSinkhornV2_MhcPreSinkhornV2A) | in=16752,4,5120;24,20480;3;24;16752,4 -> out=85770240;67008;268032;67008;;;; [DT_BF16;FLOAT;FLOAT;FLOAT...]
+
+=== 6. trace_view.json Engram Markers (file=153.0 MB) ===
+  (no explicit 'engram' event names found in trace_view.json)
